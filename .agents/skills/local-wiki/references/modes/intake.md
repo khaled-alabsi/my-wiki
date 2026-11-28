@@ -32,6 +32,18 @@ report which files moved.
 **Why:** a file left in the inbox after filing is read again by the next run, and asking once at the
 end left the inbox full whenever the question went unanswered.
 
+### `keep-inbox`: process the files and leave them in the inbox
+
+**Trigger:** the user gives `keep-inbox`, `dont-trash`, or says "don't move to trash", "don't clean
+the inbox", "don't remove from the inbox".
+
+**Do:** file every file as usual, second pass and keep step included, and move nothing to
+`.wiki/.trash/.input/`. Every other step and every scope runs unchanged. In the one-file scopes, take
+the next file after the one you just filed, by sort order (One file at a time, below). Say in the
+report that the filed files are still in the inbox.
+
+**Never:** move, rename or delete an inbox file in such a run, not even its resources.
+
 ## Pick the scope: one file at a time, the whole inbox, or one path only
 
 **The argument the user gives with `intake` decides how much of the inbox the run sees.** With no
@@ -74,6 +86,8 @@ argument, the run files one file at a time.
   filed. It is the resume record, never a plan.
 - **When the file is filed and moved out of the inbox, run the same command again and take the file
   it prints.** Go on until it prints nothing. Between files, say one line: "3 filed, next: <path>".
+  With `keep-inbox` the filed file is still there, so add `| awk -v last='<path just filed>' '$0 > last'`
+  before `| head -1`: the command then prints the file after it.
 - **Never stop and never ask until the inbox is empty.** No plan to approve, no validation question,
   no scoping question for a large inbox, no report between files. A contradiction is listed for the
   end report and the note is left as it is. A file whose second pass will not close stays in the
@@ -387,7 +401,8 @@ Per unit, in this order:
 4. Mark the unit's line in the intake log `[x]` — **only once its second pass closed.** A unit whose
    second pass is still `open` keeps its `[ ]`, and the run says so.
 5. **Move the unit's source files out of the inbox, now**, to `.wiki/.trash/.input/<path>`, without
-   asking (A filed file leaves the inbox at once, above). Then start the next unit.
+   asking (A filed file leaves the inbox at once, above), unless the run has `keep-inbox`. Then start
+   the next unit.
    **A file from `.input/articles/` or `.input/code-analysis/` moves only after its kept copy exists.**
    Run `python3 scripts/keep_source.py --vault . list --kind <folder>` and find the file's
    `source_file` in it. Not there → run item 3's `keep` now, then move it. An article moved to the

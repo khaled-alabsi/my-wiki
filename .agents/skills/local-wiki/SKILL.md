@@ -64,7 +64,7 @@ for you below.
 | `update` | **Default.** Place incoming material into the right note or folder |
 | `ask` | Answer a question from the vault: read the question, restate it with its assumptions, search twice, verify every claim, cite; a long answer is also written to `.wiki/answers/` |
 | `where` | Say where incoming material would go, and write nothing |
-| `intake` | Drain `.input/` (or a named folder) into the vault. No argument: one file at a time until the inbox is empty, never stopping or asking; `scope=all`: the whole inbox as one batch; `only=<path>` or "process this only": that path, then stop |
+| `intake` | Drain `.input/` (or a named folder) into the vault. No argument: one file at a time until the inbox is empty, never stopping or asking; `scope=all`: the whole inbox as one batch; `only=<path>` or "process this only": that path, then stop; `keep-inbox` or "don't trash": filed files stay in the inbox |
 | `refresh` | Re-describe what changed, re-index, re-scan the graph |
 | `audit` | Report duplicates, orphans, broken links, index drift, split candidates |
 | `refactor` | Restructure on your instruction — move, rename, merge, split — then repair every link, the index, the graph and the search index |
@@ -309,7 +309,8 @@ a from-scratch rebuild discards descriptions people have refined. That is a `wik
   `derived-from ::` (`references/note-shaping.md` → What never happens).
 - **A filed file leaves `.input/` at once.** As soon as a file is filed, it is moved to
   `.wiki/.trash/.input/`, without asking. Nothing else in `.input/` is edited, renamed, moved or
-  deleted (`references/modes/intake.md`).
+  deleted (`references/modes/intake.md`). With `keep-inbox` ("don't trash", "don't clean the
+  inbox"), nothing is moved and the filed files stay where they are.
 - **Every write updates the index entries it affects, in the same run.** The index never drifts
   silently.
 - **An index conflict found mid-task is fixed before the decision that depends on it**
