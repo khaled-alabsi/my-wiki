@@ -12,6 +12,33 @@ This is `update` applied to many items at once, plus the thing item-by-item fili
 **seeing the batch as a whole** before placing anything. Six scraps that are all one new topic become
 one coherent note, not six scattered placements.
 
+## Read only what the current step needs
+
+**Trigger:** an intake run starts, and again after every compaction.
+
+**Do:**
+
+1. Before the first file, read in full only `SKILL.md` and this file (the startup gate needs both),
+   `.wiki/domain-context.md`, and `.wiki/knowledge-profile.md` when it exists. Nothing else.
+2. Then take your file and read its first part of at most 1000 lines. The source comes before any
+   reference.
+3. Open another reference only at the step that uses it, and only the section that step names: find
+   it with `grep -n '^##' <file>`, then read that line range. `ingest-sources.md` is read for the
+   one section of your source's kind (a Confluence page, a recording, a chat), never whole.
+   `knowledge-organization.md` and `domain-architecture.md` are each over a thousand lines: read
+   only the section a step names.
+4. Never read `index.md` whole. `grep -n` the folder line or the glossary term you need.
+5. A section you read once in a session is not read again for the next file or part.
+6. After a compaction, read `SKILL.md` and this file again (the gate), then the last block of
+   `.wiki/intake-log.md`, and go on with the file and part it names. Open a reference section again
+   only when the step you are on needs it.
+
+**Never:** read a reference ahead of the step that uses it, or treat the list of references this
+file names as a reading list for the start.
+
+**Why:** workers read every reference before their first file. The context filled up, a compaction
+dropped it, and they read it all again, so they filed nothing.
+
 ## A filed file leaves the inbox at once; nothing else in it is touched
 
 **Trigger:** a file in `.input/` is filed: its second pass closed, it was kept if it sat in a
