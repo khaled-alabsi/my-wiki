@@ -45,9 +45,20 @@ argument, the run files one file at a time.
 
 ### One file at a time: the default
 
-- **List the inbox, take one file, and forget the rest.** List paths and `wc -l` only, sorted by
-  path, and take the first. Open no other file, make no one-line read of any other file, and make no
-  plan for them: until this file is filed, the inbox holds this one file.
+- **Take the next file with this one command, and look at nothing else in the inbox:**
+
+  ```bash
+  find .input -type f ! -name '.*' ! -path '*/resources/*' ! -path '*/attachments/*' \
+       ! -path '*/images/*' ! -path '*/assets/*' | sort | head -1
+  ```
+
+  It prints one path. That file is the whole inbox until it is filed. Run `wc -l` on that file only.
+  Never list, count, measure or open another inbox file: no `wc -l` over the inbox, no table of
+  files, no count of images, no one-line reads. Files under `resources/`, `attachments/`, `images/`
+  or `assets/` are a document's resources, never files to take.
+- **Skip what surveys the whole inbox.** Step 3's inventory does not run, the edge case "Batch is
+  huge (50+ items)" does not apply, and the big-file protocol's "take the biggest file" does not
+  apply: you never learn how big the inbox is.
 - **The file's own resources go with it**: the images it links. Nothing else is grouped with it, not
   the next screenshot of a sequence, not a file on the same subject. When a later file says more on
   the same subject, its own placement finds the note the earlier file wrote
@@ -61,8 +72,8 @@ argument, the run files one file at a time.
 - **The intake log gets one line per file, written when you take the file**, under one block header
   for the run, `## Intake <date> one file at a time   [open]`. The line becomes `[x]` when the file is
   filed. It is the resume record, never a plan.
-- **When the file is filed and moved out of the inbox, list the inbox again and take the next file.**
-  Go on until the inbox is empty. Between files, say one line: "3 filed, 9 left, next: <path>".
+- **When the file is filed and moved out of the inbox, run the same command again and take the file
+  it prints.** Go on until it prints nothing. Between files, say one line: "3 filed, next: <path>".
 - **Never stop and never ask until the inbox is empty.** No plan to approve, no validation question,
   no scoping question for a large inbox, no report between files. A contradiction is listed for the
   end report and the note is left as it is. A file whose second pass will not close stays in the
@@ -93,10 +104,10 @@ one starts from a clean context.
 
 ## Read at most 1000 lines of a file, then file them before you read more
 
-**A hard rule for every file in the inbox, whatever its folder or format, Confluence or not.** Run
-`wc -l` on every text file first. In the whole-inbox scope the result picks one of two protocols; in
-the other two scopes every file is already taken alone, and a file over 1000 lines is read in parts
-as the big-file protocol says.
+**A hard rule for every file in the inbox, whatever its folder or format, Confluence or not.** In the
+whole-inbox scope, run `wc -l` on every text file first, and the result picks one of two protocols.
+In the other two scopes, run `wc -l` on the current file only: a file over 1000 lines is read in
+parts as the big-file protocol says.
 
 ### Big-file protocol: the inbox holds a file over 1000 lines
 
