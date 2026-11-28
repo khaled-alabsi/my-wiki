@@ -448,6 +448,10 @@ Rules:
   A step list and its diagram disagreeing is worse than having no diagram.
 - Don't add a diagram to material that isn't a process. A list of definitions, a reference table, or
   an observation gets no diagram.
+- **A diagram already in the source is copied, never turned into prose.** A mermaid block goes into
+  the note it belongs to as it stands, its terms changed only to the vault's canonical ones. A
+  diagram in another language (PlantUML, a draw.io export, an ASCII drawing) is redrawn as mermaid
+  with every node, arrow and label it had. Validate it like any diagram you write.
 
 
 ### Validate every diagram you write

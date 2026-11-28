@@ -26,7 +26,10 @@ one coherent note, not six scattered placements.
    it with `grep -n '^##' <file>`, then read that line range. `ingest-sources.md` is read for the
    one section of your source's kind (a Confluence page, a recording, a chat), never whole.
    `knowledge-organization.md` and `domain-architecture.md` are each over a thousand lines: read
-   only the section a step names.
+   only the section a step names. **Two sections of `ingest-sources.md` are read for every source
+   kind**, once per session, before you write the first part that needs them: "Read every image a
+   file links, then redraw it, keep it, or drop it" when the part links an image, and "Diagrams"
+   when it holds a diagram or describes a process.
 4. Never read `index.md` whole. `grep -n` the folder line or the glossary term you need.
 5. A section you read once in a session is not read again for the next file or part.
 6. After a compaction, read `SKILL.md` and this file again (the gate), then the last block of
@@ -286,6 +289,14 @@ rather than by the order things were said (`references/ingest-sources.md` → Th
 
 Per `references/ingest-sources.md`, produce an intake summary per unit. Extraction only — no vault
 writes yet, nothing added the source didn't contain.
+
+**Open every image the part links, and give every process its diagram.** For each link such as
+`![Figure 1](resources/figure-01.png)`, open the image with your file-reading tool before you file
+the part, and redraw it as mermaid, as a table or code block, keep it, or drop it
+(`references/ingest-sources.md` → Read every image a file links). A process, a flow or a status
+lifecycle in the text gets a mermaid diagram under its steps. A diagram the source already has is
+copied into the note (`references/ingest-sources.md` → Diagrams). A part whose images you have not
+opened is not filed.
 
 **Nothing is dropped, and a batch is where dropping happens.** Grouping several scraps into one unit
 merges their *placement*, never their content: every claim from every member file survives into the
