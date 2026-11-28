@@ -175,6 +175,9 @@ Empty or absent → carry on, that is the normal state of a young vault.
 
 ### 3. Inventory the batch — before extracting anything
 
+**Whole-inbox scope only.** In the default scope and in the that-path-only scope, skip this step: you
+took your file with the one command in Pick the scope, and you list nothing else.
+
 List every file (recursively, skipping the usual ignores). For each: name, extension, size, mtime,
 and for text files a one-line read of what it appears to be. Report the count and the apparent mix,
 and go on: you do not wait for an answer. Only a batch of 50 files or more waits (Edge cases, below).
