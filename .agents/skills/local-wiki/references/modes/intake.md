@@ -44,6 +44,19 @@ report that the filed files are still in the inbox.
 
 **Never:** move, rename or delete an inbox file in such a run, not even its resources.
 
+## Empty `.wiki/.second-pass/` before the first file of a run
+
+**Trigger:** an intake run starts, in any scope, before you take or read the first file.
+
+**Do:** run `rm -rf .wiki/.second-pass && mkdir -p .wiki/.second-pass` from the vault root. Every
+file in it is a working copy rebuilt from its source in one command (a units file, a part cut out of
+a big file), so a resumed file simply rebuilds its own.
+
+**Never:** keep a file there from an earlier run, or read one to decide whether to keep it.
+
+**Why:** units files and part files that earlier runs left behind piled up in the folder, because
+the only cleanup ran when a file closed, and an interrupted run never reached it.
+
 ## Pick the scope: one file at a time, the whole inbox, or one path only
 
 **The argument the user gives with `intake` decides how much of the inbox the run sees.** With no
@@ -141,7 +154,8 @@ parts as the big-file protocol says.
   the next part.
 - **Run the second pass on the part alone.** Cut the part out first,
   `sed -n '<first>,<last>p' <source> > .wiki/.second-pass/<name>.part-<n>.md`, and give that file to
-  `extract_units.py extract` and `cover`. Lines not read yet are then never counted as gaps.
+  `extract_units.py extract` and `cover`. Lines not read yet are then never counted as gaps. When
+  the part's second pass closes, delete the part file and its units file.
 - **When its last part is filed, move the file out of the inbox and run `wc -l` again.** The next
   file over 1000 lines gets the same protocol; when none is left, the small-file protocol takes the
   rest.
