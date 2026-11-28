@@ -154,6 +154,28 @@ The graph is a **cache**. The markdown is the source of truth, and `scan --full`
 from the files at any time. Never hand-write an edge into `.wiki/graph.sqlite`, and never read that
 file directly — `query` answers questions, and it is bounded where the raw store is not.
 
+## Provenance: a kept source and the notes from it
+
+When intake keeps an inbox source in the vault (`references/kept-sources.md`), the two halves of
+that relation are written in two different places, and that is deliberate:
+
+| Direction | Where it is written | Why there |
+|---|---|---|
+| kept source → note (`source-of`) | the kept source's `derived_notes` frontmatter key, by `keep_source.py` | a kept source's **body is never edited**, so it cannot carry a `## Related` section |
+| note → kept source (`derived-from`) | the note's `## Related` section, an ordinary typed relation | it is an ordinary note, and this is the ordinary mechanism |
+
+```markdown
+## Related
+- derived-from :: [commerzbank-identity-model.md](../../articles/commerzbank-identity-model/commerzbank-identity-model.md) — the article these claims were extracted from
+```
+
+- **The reason line is still required**, and "the source" is not one. Say what was taken from it.
+- **It does not count against the ~5-link cap.** Provenance is not a discretionary link; a note
+  derived from a kept source always carries it.
+- **A kept resource is linkable like any other file.** A note may point at
+  `../articles/<slug>/images/figure-1.png` when it discusses that figure, and `refactor` rewrites
+  such a link rather than breaking it.
+
 ## What not to link
 
 - **A note that merely uses the same word.** The standing test: could you write the reason line?
@@ -164,6 +186,9 @@ file directly — `query` answers questions, and it is bounded where the raw sto
 - **`.wiki/todos_validations.md`, `.wiki/wiki_gaps.md`, `.wiki/` files** — tracking artifacts, not content.
 - **A note you did not open.** You cannot know its headings, so you cannot anchor honestly, and you
   cannot write a truthful reason.
+- **A kept source, for anything but provenance.** It is reached by `derived-from` from the notes
+  extracted from it, and by nothing else. Linking a kept source as though it were a note on the
+  topic puts an archived artifact where the vault's own answer belongs.
 
 ## Reporting
 

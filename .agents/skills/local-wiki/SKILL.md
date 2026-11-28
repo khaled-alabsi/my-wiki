@@ -50,6 +50,9 @@ for you below.
   the classification steps in `update`, `intake`, `refactor` and `audit` came from this profile, so
   the two agree by construction. Absent means this vault chose no profile, and everything works the
   default way.
+- **`references/kept-sources.md`** — the two reserved inbox folders whose files this vault keeps
+  verbatim as well as filing, how one source becomes one folder with its images, and what a kept
+  source is never used for. Read by `update` and `intake` when the material is a file under one.
 - **`references/tracking.md`** — the session startup routine, which runs before every mode.
 - **`remote_instructions.md`** — the admin's maintenance entries for every contributor. Checked at
   session start; the procedure is `references/remote-instructions.md`.
@@ -61,7 +64,7 @@ for you below.
 | `update` | **Default.** Place incoming material into the right note or folder |
 | `ask` | Answer a question from the vault: read the question, restate it with its assumptions, search twice, verify every claim, cite; a long answer is also written to `.wiki/answers/` |
 | `where` | Say where incoming material would go, and write nothing |
-| `intake` | Drain `.input/` (or a named folder) into the vault as one batch |
+| `intake` | Drain `.input/` (or a named folder) into the vault. No argument: one file at a time until the inbox is empty, never stopping or asking; `scope=all`: the whole inbox as one batch; `only=<path>` or "process this only": that path, then stop |
 | `refresh` | Re-describe what changed, re-index, re-scan the graph |
 | `audit` | Report duplicates, orphans, broken links, index drift, split candidates |
 | `refactor` | Restructure on your instruction — move, rename, merge, split — then repair every link, the index, the graph and the search index |
@@ -71,6 +74,7 @@ for you below.
 | `reshape` | Move this vault to a different domain or structure — banking to AI — after showing you a plan |
 | `reset` | Empty the vault back to a fresh state — sample content only, or everything — and rebuild the derived state |
 | `enhance` | Improve or repair **this skill**, not the vault |
+| `nonstop` | Loop until you say stop: file one piece of the inbox (or review one note when it is empty), validate it, critique it, fix and enhance it, log it, start again. Never asks, never waits (`references/modes/nonstop.md`) |
 | `help` | Explain this skill; run nothing |
 
 **Mode resolution.** An explicit `mode=NAME` wins. Otherwise:
@@ -79,6 +83,7 @@ for you below.
 |---|---|
 | Content attached or pasted, no question asked | `update` |
 | A **directory path** as the source, or "process my inbox" / "drain `.input/`" | `intake` |
+| A path inside `.input/`, or any path with "process this" / "process this only" | `intake`, that path only |
 | Interrogative — "how", "what", "why", "where is", "who", or ends in `?` | `ask` |
 | "where would this go", "don't write yet", "just tell me" | `where` |
 | "re-index", "refresh", "I edited notes directly", "I pulled changes" | `refresh` |
@@ -86,7 +91,7 @@ for you below.
 | "move X to Y", "merge these", "split this note", "reorganize this folder", "this is a mess" | `refactor` |
 | "open my wiki", "let me read/browse/edit my notes", "show me the graph" | `ui` |
 
-`help`, `learn`, `tag`, `reshape`, `reset` and `enhance` are never inferred — you ask for them by
+`help`, `learn`, `tag`, `reshape`, `reset`, `enhance` and `nonstop` are never inferred — you ask for them by
 name. `tag` writes a line into many notes in one run (filing one note tags it anyway, inside
 `update`), `learn` changes how future runs decide, `enhance` changes this skill, **`reshape` changes what the
 vault is about**, and **`reset` empties it**; none of those should start because a prompt mentioned
@@ -116,10 +121,18 @@ a from-scratch rebuild discards descriptions people have refined. That is a `wik
 
 ## Constitution
 
+- **Read this whole file to its last line before anything else, and prove it to the gate.** Open
+  `SKILL.md` with your file-reading tool and read it in parts until its last line. A copy the
+  harness put in your context does not count, and neither does a first page. Then pass the number
+  of its last line to the gate, `check --read SKILL.md=<n>`, below. The gate stays `BLOCKED` until
+  the number is right, and it never prints the right one. Read the mode file the same way before
+  its first step. The closeout's `skill read` line names both files with their numbers, and
+  `startup.py verify-read --read SKILL.md=<n> --read references/modes/<mode>.md=<m>` checks them.
+  **Why:** sessions worked from the skill's description, skipped its rules, and nothing showed it.
 - **The session starts by running `startup.py check`, and stops there until it says `READY`.**
 
   ```bash
-  python3 .agents/skills/local-wiki/scripts/startup.py --vault <vault> check
+  python3 .agents/skills/local-wiki/scripts/startup.py --vault <vault> check --read SKILL.md=<n>
   ```
 
   It is a **gate, not a preamble**, and it is a command, not a paragraph: it exits 3 while any of the
@@ -170,8 +183,20 @@ a from-scratch rebuild discards descriptions people have refined. That is a `wik
 - **Nothing is dropped on the way in.** Filing is lossless: every claim, value, condition,
   exception and qualifier in the material lands in the vault. Summarizing it, keeping the highlights,
   or dropping a detail for being minor or for making a note long is forbidden — material too long for
-  one note splits into more notes. Only four things may be dropped, and the list is exhaustive
+  one note splits into more notes. Only six things may be dropped, Jira links, story numbers, translation keys and translation markers, and people's names among them, and the list is exhaustive
   (`references/ingest-sources.md` → Lose nothing).
+- **Two inbox folders keep their originals, and this vault holds both halves.** A file dropped in
+  `.input/articles/` or `.input/code-analysis/` is filed exactly like any other file and then copied
+  into `articles/<slug>/` or `code-analysis/<slug>/`, with every resource it references, wired to
+  the notes derived from it in both directions. The copy's **body starts byte for byte the source**;
+  the only thing added is frontmatter, and `scripts/keep_source.py` writes it. **A kept article is
+  improved when other inbox material adds to or fixes what it covers**: the addition or fix is written
+  into the article too, and `keep_source.py enhanced` records where it came from
+  (`references/kept-sources.md` → Improving a kept article). Other material is never filed into it. A
+  kept source is never counted as a note, never evidence that a claim is already
+  covered, and never a duplicate of the notes drawn from it — and the notes still carry every claim,
+  because keeping a source changes nothing about the rule above
+  (`references/kept-sources.md`).
 - **Losslessness is proved against the source, per file, before that file is marked filed.** A pass
   that thinned the material cannot detect the thinning by re-reading its own summary, so `intake`
   files **one unit at a time** and closes each source file with a second pass: a mechanical unit
@@ -190,6 +215,7 @@ a from-scratch rebuild discards descriptions people have refined. That is a `wik
   the knowledge filed as notes. The transcript itself never becomes a note, and a four-line summary
   of it is not an extraction — the detail is why the recording was worth reading
   (`references/ingest-sources.md` → Recordings, presentations and discussions).
+- **A chat is converted to a tutorial, a topic report, a Q&A or another shape that fits, and only then processed.** A chat between people or with an AI matches the transcript rule above, so the conversion runs first: the shape is chosen from what the chat is, every claim is kept, and an AI's claims are marked unverified unless a person confirms them. The raw chat is never filed (`references/ingest-sources.md` → Chats between people or with an AI).
 - **The vault is the only source for answers.** General knowledge, if offered at all, is labelled as
   outside the vault and kept separate from the sourced answer.
 - **A term is never defined from general knowledge** (`references/glossary.md`).
@@ -252,8 +278,38 @@ a from-scratch rebuild discards descriptions people have refined. That is a `wik
 - **`.wiki/` is the vault's config folder and this skill does write there** — the manifest, the
   validation queue, the gaps log, the ignored-conflicts log and the contributors log. What never
   goes there is *note content*: `.wiki/` holds machinery about the vault, never the knowledge in it.
-- **`.input/` is read-only.** Nothing in it is deleted, moved, or renamed — the user is *asked* to
-  clear it once its contents are filed.
+- **Intake takes one file at a time unless the user asks for more.** No argument: each file as if it
+  were the only one, until the inbox is empty, with no plan, no question and no stop. `scope=all`:
+  the whole inbox planned as one batch. `only=<path>`: that path, then stop
+  (`references/modes/intake.md` → Pick the scope).
+- **Read at most 1000 lines of any inbox file, then file them before reading more.** An inbox with a
+  file over 1000 lines runs the big-file protocol: that file alone, part by part, with no plan for
+  the rest of the inbox (`references/modes/intake.md` → Read at most 1000 lines of a file).
+- **The wiki holds what is true about the business, never how the work on it was organised.** From
+  every source you take the facts: rules, steps, conditions, data fields, systems, roles and reasons.
+  You never write the project's bookkeeping: Jira links, story and ticket numbers (`WTPN-7798`),
+  user stories, sprints, statuses, page dates, whether a text needs translating and its translation
+  key (`checkout.button.submit`), and the name of any person, from any source (an
+  author, an owner, a contact, who decided what). When a line mixes both ("WTPN-7798: the
+  account opens after the identity check"), you keep the fact and drop the number. Test before
+  writing a line: would it still be true and useful if the project and its Jira were gone? If not, it
+  stays out. Every note you write is searched for both before it counts as written
+  (`references/ingest-sources.md` → Search every note you wrote for ticket numbers and people's names).
+- **A user story is never filed; its business is.** From a story and its acceptance criteria you
+  write the rules, steps, conditions and reasons as plain statements, never "As a … I want … so
+  that …" (`references/ingest-sources.md` → Confluence pages).
+- **A note holds only knowledge, never a report of the filing.** No line says what was kept, dropped
+  or left out, what the source lacked, or which page or figure something came from ("Figure 5
+  (page 10) ... so the picture is not kept"). That goes in the report; every written note is searched
+  for it (`references/ingest-sources.md` → Write only knowledge in a note).
+- **A wiki run creates no task.** No `tasks/` folder, no `TASK.md`, no `TODO.md`, in any mode: the
+  run's record is the vault's `.wiki/` log and the report.
+- **A note never names an inbox file as its source.** No `Source:` line, no `sources:` field, no link
+  into `.input/` or `.wiki/.trash/`: inbox files are temporary. Only a kept article is named, through
+  `derived-from ::` (`references/note-shaping.md` → What never happens).
+- **A filed file leaves `.input/` at once.** As soon as a file is filed, it is moved to
+  `.wiki/.trash/.input/`, without asking. Nothing else in `.input/` is edited, renamed, moved or
+  deleted (`references/modes/intake.md`).
 - **Every write updates the index entries it affects, in the same run.** The index never drifts
   silently.
 - **An index conflict found mid-task is fixed before the decision that depends on it**
@@ -269,8 +325,10 @@ a from-scratch rebuild discards descriptions people have refined. That is a `wik
    session, before anything else.
 
    ```bash
-   python3 .agents/skills/local-wiki/scripts/startup.py --vault <vault> check
+   python3 .agents/skills/local-wiki/scripts/startup.py --vault <vault> check --read SKILL.md=<n>
    ```
+
+   `<n>` is the number of this file's last line, known only by reading it whole.
 
    **Do not read a note, run a search or answer anything until it prints `VERDICT: READY`.** Reading
    `tracking.md` is not running the gate, and neither is a `cat` of the memory file. Clear every
@@ -313,7 +371,7 @@ a from-scratch rebuild discards descriptions people have refined. That is a `wik
 **Every run ends with a closeout checklist**, after the report. Its purpose is not decoration: it is
 how you and the user both see whether a mandatory step was missed. Several of this skill's steps are
 easy to skip silently and impossible to notice afterwards — a validation gate never asked, a
-contributors entry never written, an inbox never offered for clearing.
+contributors entry never written, a filed file left in the inbox.
 
 List **every mandatory step for the mode that ran**, done or not. A step that did not happen still
 gets a line, with the reason:
@@ -327,6 +385,7 @@ Closeout
   [x] note written ............. processes/onboarding.md ## Compliance checks
   [x] links ..................... 2 inline, 1 back-edge
   [x] tags ...................... 2 set, 1 node added — tags check OK: 38 nodes, 212 of 218 notes tagged
+  [x] kept source .............. articles/<slug>/, resources copied, body verified
   [x] index updated ............ 1 file line, 1 glossary term
   [x] contributors recorded .... 1 file, as you@example.com
   [x] graph rescanned .......... 11 edges
@@ -334,7 +393,7 @@ Closeout
   [x] rules gate ran ........... RULE-009 supported -> validated, announced above
   [x] search ................... .rag, 2 queries, 7 hits
   [x] search index refreshed ... 2 files re-embedded
-  [-] inbox cleared ............ n/a, not an intake run
+  [-] filed files moved out .... n/a, not an intake run
 ```
 
 Marks: `[x]` done, `[ ]` **not done and it should have been**, `[-]` genuinely not applicable.
@@ -390,6 +449,14 @@ python3 .agents/skills/local-wiki/scripts/graph.py query --tag-tree [<node>] --j
 python3 .agents/skills/local-wiki/scripts/graph.py suggest --path <file> -k 5 --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki
 python3 .agents/skills/local-wiki/scripts/serve.py --open --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki   # for YOU, not me
 
+# kept sources — the only writer of articles/ and code-analysis/; never copy an inbox file by hand
+python3 .agents/skills/local-wiki/scripts/keep_source.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki folders
+python3 .agents/skills/local-wiki/scripts/keep_source.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki keep <source> --derived <note>
+python3 .agents/skills/local-wiki/scripts/keep_source.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki link <kept> --derived <note>
+python3 .agents/skills/local-wiki/scripts/keep_source.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki list --json --limit 20
+python3 .agents/skills/local-wiki/scripts/keep_source.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki derived <note>
+python3 .agents/skills/local-wiki/scripts/keep_source.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki check
+
 # tags — the one writer of a note's tags and of the tag tree; never edit .wiki/tags.md by hand
 python3 .agents/skills/local-wiki/scripts/tags.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki add <node> --meaning "<what it covers>"
 python3 .agents/skills/local-wiki/scripts/tags.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki set <file> --add <tag> [--remove <tag>]
@@ -431,6 +498,24 @@ python3 .agents/skills/local-wiki/scripts/scan_vault.py \
 
 `--json` is a **top-level** flag for `rag` and comes before the subcommand.
 
+## The MCP server beside me
+
+This vault also ships an MCP server, at `mcp/` beside these files, reached through
+`/Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki/.mcp.json`. It exposes the same machinery as tools, so an agent with **no skill
+loaded** — a chat client, an IDE, another terminal — can read this vault, file into it, tag it and
+maintain it.
+
+It is not for me. I have the scripts directly, and going through a tool layer would only add a hop.
+Three things it changes for me anyway:
+
+- **Somebody else may be writing while I work.** A vault is not mine alone; re-scan before trusting
+  the manifest if a session has been open a while.
+- **It enforces in code what these files state in prose** — nothing outside the vault, additive
+  writes only, the previous version of every note kept in `.wiki/.trash/`. If I find myself wanting
+  to do something it would refuse, that is a signal about the action, not about the server.
+- **A defect in it is reported upstream**, not fixed here: `references/mcp.md` says what it does and
+  why a fix made in this vault is overwritten by the next regeneration.
+
 ## Help mode
 
 Explain and stop — touch no files. Cover the modes above, and the behavior that is specific to this
@@ -461,8 +546,8 @@ skill rather than inherited:
 - **`.wiki/answers/`** — long answers, with their sources and the assumptions they were built on.
   Derived from the notes, so never indexed, never linked from a note, and never used as a source
   for a later answer.
-- **`.input/`** — the drop folder for bulk material. Read-only to this skill; you're asked to clear
-  it once its contents are filed.
+- **`.input/`** — the drop folder for bulk material. Each file moves to `.wiki/.trash/.input/` as
+  soon as it is filed.
 - **The memory file** — `.wiki/memory_local.md` is yours alone, git-ignored, and holds how you like
   to work with this vault. It grows as the skill notices preferences.
 - **What the agent learns** — every placement that could have gone another way is recorded in

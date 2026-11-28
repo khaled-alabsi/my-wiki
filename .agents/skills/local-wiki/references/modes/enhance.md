@@ -67,9 +67,9 @@ a speculative edit to a rule that was already right.
 | A tool's behaviour | the matching `scripts/*.py` — **and its test** |
 | **A standing decision about this vault** | **`vault-profile.md`** |
 
-## Step 3 — the two standing checks
+## Step 3 — the three standing checks
 
-Asked of every change, whatever it is about, because both failures are invisible on the day and
+Asked of every change, whatever it is about, because all three failures are invisible on the day and
 expensive a year later.
 
 **Growth.** Every file this skill writes has one of four classes, and a new file with no class is a
@@ -90,6 +90,15 @@ where correctness does not depend on what is already there), **bounded slice** (
 `query` subcommand), or **full read** (only when rewriting or loading into a decision). Read only if
 the content changes what you write; never read a file to learn its size; read a management file at
 most once per session.
+
+**Surfaces.** Three audiences reach this vault, and a change that serves one of them is a third done.
+An agent with this skill loaded reads `references/*.md` and runs `scripts/*.py`; the person reads the
+same vault through `scripts/serve.py`; an agent with no skill reaches it only through the MCP server
+in `mcp/`. Ask of every change what the UI must show and what tool must exist, and answer with a
+reason — "no UI" and "no tool" are fine, not having asked is not. A new script subcommand, a new
+`--json` output or a new `.wiki/` file is the strongest signal that both need one. The row goes in
+with the feature: a UI capability into `references/ui.md`'s inventory table, an MCP tool into
+`references/mcp.md`'s tool table, in the same edit.
 
 ## Step 4 — fix, and run what you changed
 
@@ -175,6 +184,7 @@ Closeout
   [x] zone decided ............. generated — a real defect, not a vault preference
   [x] growth check ............. no file added, no budgeted file touched
   [x] access check ............. no new read path
+  [x] surfaces check ........... UI and MCP considered; a prose rule, neither exposes it
   [x] fixed .................... references/placement-rules.md
   [-] tests .................... n/a, no script changed
   [x] recorded ................. vault-profile.md → Local modifications

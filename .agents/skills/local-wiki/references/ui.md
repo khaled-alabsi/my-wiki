@@ -67,6 +67,10 @@ the code; nobody should have to read `serve.py` to tell somebody what the page o
 | No code | Serves a network bind with no challenge at all | `--no-code` |
 | Read-only | Refuses every write | `--read-only` |
 | Trash | Every save keeps the previous bytes, last 20 per note | automatic |
+| Kept-source banner | A verbatim copy of an inbox file says so above its text, names the `.input/` file it came from, counts its resources, and links the notes filed from it | automatic, on a note with `kept_source` |
+| Provenance banner | A note extracted from a kept source links back to it | automatic |
+| Kept sources are never edited here | A save that would change a kept source's body is refused with 403; a tags-only save on the same file still succeeds | automatic, even with the lock open |
+| Kept-source search filter | `notes + kept sources` / `notes only` / `kept sources only`, applied to the hits with the removed count reported as `kept_hidden` | the select beside the path and extension filters |
 
 ## What it serves
 

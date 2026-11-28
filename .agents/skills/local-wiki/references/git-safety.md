@@ -71,7 +71,7 @@ If they ask for help resolving actual file conflicts, explain the steps and give
 ## What this does not do
 
 - **It does not commit.** Nothing in this skill commits or pushes. Notes are written to the working
-  tree, and committing them is the user's call — they may want to review, amend, or batch.
+  tree, and committing them is the user's call — they may want to review, edit, or batch.
 - **It does not check for uncommitted local changes.** Dirty working trees are the normal state of a
   vault someone is actively editing, and blocking on that would make the skill unusable.
 - **It does not run on read-only modes.**

@@ -218,6 +218,27 @@ this run put it there (`references/ingest-sources.md` → Validate every diagram
 Only what changed: the file's `covers` line, a new file line, new H2 sub-bullets, the glossary
 entries settled in 6a, and any repairs from steps 4–5. Then `.wiki/manifest.json`.
 
+### 13b. Keep the source, if it came from a reserved inbox folder
+
+Only when the material was a **file path** under `.input/articles/` or `.input/code-analysis/`
+(or another folder in `wiki-config.json` → `kept_sources`). Pasted text, a screenshot and a file
+from anywhere else skip this entirely.
+
+```bash
+python3 scripts/keep_source.py --vault . keep <source> --derived <note> --derived <note>
+```
+
+Then `tags.py set` on the kept path, the `derived-from ::` back-edge in each derived note's
+`## Related` section, and the kept source's index line. Skipped in `where`, which writes nothing.
+The rules are in `references/kept-sources.md`; this step is here so a path handed over directly,
+which never passes through `intake`, still reaches them.
+
+**Then, for any material, improve the kept articles it touches.** Run
+`python3 scripts/keep_source.py --vault . derived <note>` for each note you wrote into. Each kept
+article it lists covers the material's subject: write the addition or fix into that article as well,
+and record it with `enhanced` (`references/kept-sources.md` → Improving a kept article). Skipped in
+`where`.
+
 ### 14. Record, refresh, and report
 
 In this order, once, at the very end:

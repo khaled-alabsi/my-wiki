@@ -101,6 +101,14 @@ A new note gets the structure its shape implies, built to the vault's detected c
 
 ## What never happens
 
+- **A user story in a note.** The vault states business knowledge, never a story: no "As a … I want
+  … so that …", no acceptance-criteria list, no story title or number. Take the rules, steps,
+  conditions and reasons out of the story and write them as plain statements
+  (`references/ingest-sources.md` → Confluence pages).
+- **Naming an inbox file as the note's source.** No `Source:` line, no `sources:` field and no link
+  that points into `.input/` or `.wiki/.trash/`. Those files are temporary and leave the inbox once
+  filed, so the line points at nothing. The one source a note names is a kept article, through its
+  `derived-from ::` line (`references/kept-sources.md`).
 - **Pasting the source's structure unchanged** when it fights the destination. A web page's H1/H2/H3
   ladder is the page's structure, not the note's.
 - **Inventing sections the material doesn't fill**, to make the note look complete.

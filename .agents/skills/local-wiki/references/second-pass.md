@@ -19,7 +19,7 @@ the verification degrades into agreeing with the notes.
 
 **A source file is not marked filed until its second pass closes** — the `[x]` in
 `.wiki/intake-log.md`. A file whose second pass found gaps keeps its `[ ]` until they are written,
-or explicitly declined with one of the four allowed reasons.
+or explicitly declined with one of the six allowed reasons.
 
 ## Pass 1 — extract, then file
 
@@ -58,7 +58,7 @@ a note that says something else. Open every flagged unit and decide:
 
 | Verdict | What it means | What you do |
 |---|---|---|
-| `UNCOVERED` | No note carries this unit's numbers, names or wording | Write it into the right note now, or record which of the four allowed drops applies (`references/ingest-sources.md` → Lose nothing) |
+| `UNCOVERED` | No note carries this unit's numbers, names or wording | Write it into the right note now, or record which of the six allowed drops applies (`references/ingest-sources.md` → Lose nothing) |
 | `WEAK` | Some of its distinctive tokens are missing | Open the note and the unit side by side. A partially carried claim is the most common real loss: the sentence is there and the exception, the threshold or the qualifier is not |
 | `COVERED` | Its tokens are all present somewhere in the notes | Not verified. 2b samples these |
 
@@ -157,8 +157,9 @@ the alternative is a vault whose gaps are found by someone trusting it. Two rule
 - **The pass that writes and the pass that verifies are separated by the source, not by time.**
   Verification means re-reading the material, never re-reading the notes.
 - **`cover` failing is a finding, not an error.** Exit 1 is the normal state mid-pass.
-- **Nothing here may edit, move or delete anything in the staging folder.** The source is read-only
-  in every pass (`references/modes/intake.md` → The source folder is read-only).
+- **Nothing here may edit, move or delete anything in the staging folder.** The source stays as it
+  is in every pass, and moves out of the inbox only after its file is filed
+  (`references/modes/intake.md` → A filed file leaves the inbox at once).
 - **A gap found is written in the same run, not queued.** A list of things the vault is missing,
   filed in the vault, is a knowledge base documenting its own incompleteness instead of fixing it.
 

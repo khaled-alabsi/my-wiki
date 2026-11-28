@@ -53,6 +53,12 @@ python3 .agents/skills/local-wiki/scripts/memory.py --vault <vault> stats --json
 - **Hubs** — a note with an unusually high degree. Often a note that should be split, and the
   strongest structural signal the graph gives.
 
+**Kept sources** — run `python3 scripts/keep_source.py --vault . check` and report what it says. A
+kept source and the notes derived from it are **never** a duplicate, and a kept source is **never**
+an orphan: filter `manifest.json`'s `kept_sources` out of both findings first
+(`references/kept-sources.md`). What is worth reporting is a kept source with no derived notes at
+all, one the ledger lists but this vault no longer holds, and a body that has been reworded.
+
 **Duplicates and orphans** — notes covering the same topic under different names (report as merge
 candidates, naming which is better established), notes nothing links to and no index line describes.
 

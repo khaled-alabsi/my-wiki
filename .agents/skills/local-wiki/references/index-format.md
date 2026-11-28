@@ -159,6 +159,29 @@ Do **not** invent a placeholder structure for the emptiness — no empty table, 
 row, no `- (none)` bullet pretending to be a file entry. An empty folder's routing line is the whole
 point of it; the file list arrives when files do.
 
+## A kept-source folder's section
+
+`articles/` and `code-analysis/` hold inbox files kept verbatim, one folder per source, with their
+resources (`references/kept-sources.md`). They are in the index because the owner reads them, and
+their routing line says they take nothing:
+
+```markdown
+## articles/
+
+Place here: nothing. Kept verbatim sources, copied by intake from `.input/articles/`.
+            New material about these topics is filed into the knowledge folders.
+
+- [commerzbank-identity-model](articles/commerzbank-identity-model/commerzbank-identity-model.md) —
+  the article the identity-model notes were extracted from. 4 images.
+```
+
+- **One entry per kept source, naming the folder, not the loose file**, and the notes it fed where
+  that is short enough to say.
+- **A kept source's entry is never described as what the vault knows.** It describes the artifact —
+  its author, its subject, its figures — because the knowledge itself is in the notes.
+- These two sections count towards the root index's ~350 lines like any other, and split out into
+  their own `index.md` at the same ~15-file threshold below.
+
 ## Splitting
 
 The root index stays under ~350 lines. When a folder is large enough to threaten that:

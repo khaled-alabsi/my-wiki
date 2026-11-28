@@ -40,6 +40,29 @@ the unit one of four verdicts:
 - **`present` is the only verdict that drops anything**, and it is the one verdict that requires
   having read the line that makes it true. Assuming coverage from a heading, an index entry or a
   filename is not a delta pass (`references/ingest-sources.md` → Lose nothing).
+- **A kept source never makes a claim `present`.** The verbatim copies under `<vault>/articles/` and
+  `<vault>/code-analysis/` are archived artifacts, not notes: a claim that exists only there is
+  **new**, and writing it into a note is what this rule is for. Counting it as covered is how the
+  knowledge gets dropped while the vault still looks complete (`references/kept-sources.md`).
+- **Check a kept article claim by claim, never section by section.** Under every section of the
+  article, give each formula, code block, field list, worked example, diagram and table row its own
+  verdict against a line of the note. "The section is in both" is not a verdict. When an article
+  comes back with 0 new claims, name in the intake log the note line that makes each claim
+  `present`. **Why:** two articles were marked covered because the notes had the same section
+  headings, and the articles' check-digit formulas, class fields, lookup code and worked example
+  reached no note.
+
+## Kept sources are never a destination
+
+`<vault>/articles/` and `<vault>/code-analysis/` hold sources kept verbatim, one folder each, with
+their resources. The placement ladder never routes to them: no rule below may merge into, extend,
+split, reword or reshape a file in a kept-source folder, and the index's routing line for those
+folders says `Place here: nothing`.
+
+The two writes a kept source ever receives are its `tags` and its `derived_notes`, both in its
+frontmatter, both by their own script. A kept resource — an image under
+`articles/<slug>/images/` — is an ordinary vault file that any note may link to, and `refactor`
+rewrites such a link like any other rather than breaking it (`references/kept-sources.md`).
 
 ## Rule 1 — Merge into an existing section
 

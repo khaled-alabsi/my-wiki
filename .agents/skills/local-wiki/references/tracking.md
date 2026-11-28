@@ -5,7 +5,7 @@ verified, who changed what, and what the vault still can't answer.
 
 ## Session startup routine
 
-Four checks, once at the start of a session — not once per write.
+Five checks, once at the start of a session — not once per write.
 
 ### Run the gate, do not perform it from memory
 
@@ -13,7 +13,7 @@ Four checks, once at the start of a session — not once per write.
 python3 .agents/skills/local-wiki/scripts/startup.py --vault <vault> check
 ```
 
-**This command is the routine.** It runs all four checks, prints the exact next command for each one
+**This command is the routine.** It runs all five checks, prints the exact next command for each one
 that is incomplete, and **exits 3 while any of them is.** Nothing else in the session starts until it
 prints `VERDICT: READY`.
 
@@ -28,7 +28,7 @@ prints `VERDICT: READY`.
 that the machine looks set up, is how a session with no retrieval reports a completed gate — the flag
 is a claim about this machine, and the tool is the only thing that has checked.
 
-**The four checks below are what the tool enforces**, written out so you can read what a `TODO` line
+**The five checks below are what the tool enforces**, written out so you can read what a `TODO` line
 means and answer the questions the tool cannot ask on its own.
 
 ### 1. Is the user registered — and is the record complete?
@@ -155,6 +155,27 @@ perform the restructuring itself — that is a `wiki refactor` run, behind its o
 Declining leaves the timestamp untouched and **does not ask again this session**. The next session
 re-evaluates the same condition.
 
+### 5. Was the skill read to its last line?
+
+**Trigger:** every session, before the first `check`.
+
+**Do:**
+
+1. Open this skill's `SKILL.md` with your file-reading tool and read it in parts until its last
+   line. A copy the harness put in your context does not count.
+2. Run `check --read SKILL.md=<n>`, where `<n>` is the number of that last line.
+3. Before the mode's first step, read its file in `references/modes/` the same way.
+4. In the closeout, quote both numbers on the `skill read` line, after
+   `startup.py verify-read --read SKILL.md=<n> --read references/modes/<mode>.md=<m>` accepted them.
+
+**Never:** take the number from `wc -l` or a search instead of reading. A wrong number is refused, and
+the refusal never prints the right one.
+
+The MCP server runs `check --mcp`, which passes this check: its clients never load the skill, and the
+server's own instructions govern them.
+
+**Why:** sessions worked from the skill's description, skipped its rules, and nothing showed it.
+
 ## The token is the evidence, and the closeout must quote it
 
 Every `check` writes `.wiki/.startup-receipt.json` and prints a token — `2026-08-28-b894af19`. The
@@ -258,6 +279,8 @@ last_changed_by: bob@example.com
 - **On creation**: `author` and `created`.
 - **On any later edit**: `last_changed` and `last_changed_by`, every touch — not just the first.
 - `author` is never rewritten. The person who started a note keeps that.
+- **No source field.** The frontmatter never names the inbox file the content came from: inbox
+  files are temporary (`references/note-shaping.md` → What never happens).
 
 ## Validation gate
 
@@ -317,11 +340,9 @@ becomes a file nobody opens, which defeats the point of writing the backlog down
 
 ## `.input/` — the staging folder
 
-- **Read-only to this skill.** Nothing in it is deleted, moved, renamed, or edited.
+- **A filed file leaves it at once**, moved to `.wiki/.trash/.input/<path>` without asking. Nothing
+  else in it is edited, renamed, moved or deleted (`references/modes/intake.md`).
 - Its contents are git-ignored; the folder itself is tracked via `.gitkeep`.
-- **Once a batch is filed, actively ask the user to remove the processed files**, naming them. This
-  is the one addition beyond ordinary staging-folder behavior: the content is safely in the vault,
-  and leaving it means the next run re-reads material it has already filed. Ask; never delete.
 
 ## Where each file lives
 

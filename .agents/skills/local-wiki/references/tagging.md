@@ -97,6 +97,12 @@ python3 scripts/graph.py --vault <vault> query --tag-tree [<node>] --json --limi
 - **Agent-made nodes are lowercase kebab-case**: `target-market`, never `TargetMarket`.
 - **Tags a note already carries are kept.** A vault that arrives with tags has decisions in it.
   They are listed in the inventory as they are, and reshaped only by a `tag` run, through `move`.
+- **A kept source is tagged like a note, and counted apart from the notes.** It carries the subjects
+  it is about, so it is findable by tag; `tags check` reports it on its own line
+  (`38 nodes, 212 of 218 notes tagged, 4 of 4 kept sources tagged`) so the coverage figure for the
+  vault's own notes stays honest (`references/kept-sources.md`). Its tags are set by `tags.py set`
+  on the kept path, exactly like a note's: `keep_source.py` writes no tags at all, because this
+  vault has one tag writer and adding a second is how an inventory starts to drift.
 
 ## The mechanics
 

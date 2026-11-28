@@ -35,7 +35,13 @@ graph answerable rather than merely drawable.
 ### The vocabulary is closed
 
 `relates-to` (the default), `part-of`, `requires`, `regulates`, `implements`, `supersedes`,
-`superseded-by`, `contradicts`, `example-of`, `defined-in`.
+`superseded-by`, `contradicts`, `example-of`, `defined-in`, `source-of`, `derived-from`.
+
+`source-of` and `derived-from` are the reciprocal pair for provenance: a kept source is
+`source-of` the notes extracted from it, each of those notes is `derived-from` it
+(`references/kept-sources.md`). The forward half lives in the kept source's `derived_notes`
+frontmatter key rather than in its body, because a kept source's body is never edited — the scan
+reads that key and emits the edges. The back half is an ordinary `## Related` line.
 
 Closed on purpose: fifty one-off verbs mean no query can ask "what does this regulate" and get an
 answer. A vault that genuinely needs more adds them to `relation_types` in `.wiki/wiki-config.json`

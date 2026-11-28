@@ -12,18 +12,122 @@ This is `update` applied to many items at once, plus the thing item-by-item fili
 **seeing the batch as a whole** before placing anything. Six scraps that are all one new topic become
 one coherent note, not six scattered placements.
 
-## The source folder is read-only — with one approved exception
+## A filed file leaves the inbox at once; nothing else in it is touched
 
-Never delete, move, rename or edit anything in the staging folder while draining it. Filing material
-does not entitle this skill to tidy up the source.
+**Trigger:** a file in `.input/` is filed: its second pass closed, it was kept if it sat in a
+reserved folder, and its unit is marked `[x]` (step 9).
 
-**The one exception**: after the batch is filed, step 11 asks whether to move the processed files to
-`.wiki/.trash/`. That move happens only on an explicit yes, only after the content is safely in the
-vault, and it is a **move to a recoverable location — never a delete**.
+**Do:** in that same step, without asking, move the file to `.wiki/.trash/.input/<its path inside
+.input>`. Move its resources too (images it references) once no file still waiting in the inbox
+references them. A name already in the trash gets a `-2` suffix, never an overwrite. Say in the
+report which files moved.
 
-**One addition beyond that rule**: once the batch is filed, **actively ask the user to remove the
-processed files**. The content is safely in the vault, `.input/` is git-ignored, and leaving it full
-means the next run re-reads material it has already filed. Ask; never delete.
+**Never:**
+
+- edit, rename or delete a file while you work on it, or move one that is not filed yet. A file whose
+  second pass is still open, or that failed, stays in the inbox, and the report names it.
+- delete a file outright: the trash keeps it recoverable.
+- move `.gitkeep`, the reserved folders, or a file the user asked to keep.
+
+**Why:** a file left in the inbox after filing is read again by the next run, and asking once at the
+end left the inbox full whenever the question went unanswered.
+
+## Pick the scope: one file at a time, the whole inbox, or one path only
+
+**The argument the user gives with `intake` decides how much of the inbox the run sees.** With no
+argument, the run files one file at a time.
+
+| What the user gives | Scope | What you process |
+|---|---|---|
+| Nothing: `intake`, "process my inbox", `scope=one` | **One file at a time** (the default) | Every file in `.input/`, one after another, each as if it were the only one |
+| "all files", "the whole inbox", "as one batch", several files named, `scope=all` | **The whole inbox as one batch** | The Workflow below as written: one inventory, one grouping, one plan, then one unit at a time |
+| One path with "process this", "process this only", `only=<path>` | **That path only** | The file, or the files of the folder, the user named; then the run stops |
+
+### One file at a time: the default
+
+- **List the inbox, take one file, and forget the rest.** List paths and `wc -l` only, sorted by
+  path, and take the first. Open no other file, make no one-line read of any other file, and make no
+  plan for them: until this file is filed, the inbox holds this one file.
+- **The file's own resources go with it**: the images it links. Nothing else is grouped with it, not
+  the next screenshot of a sequence, not a file on the same subject. When a later file says more on
+  the same subject, its own placement finds the note the earlier file wrote
+  (`references/placement-rules.md` → Rule 0).
+- **Run the Workflow on that file alone.** In steps 3 to 9, "the batch" means this file. Run session
+  startup, the git check and the domain-context read once per run, never per file. Terms and tag
+  nodes are decided for this file. A file over 1000 lines is read and filed in parts, as the big-file
+  protocol says, and stays the current file until its last part is filed.
+- **The validation question of step 8 is never asked.** Every unit goes on the validation list, as
+  the "Not sure" answer does, so nothing filed unasked looks confirmed.
+- **The intake log gets one line per file, written when you take the file**, under one block header
+  for the run, `## Intake <date> one file at a time   [open]`. The line becomes `[x]` when the file is
+  filed. It is the resume record, never a plan.
+- **When the file is filed and moved out of the inbox, list the inbox again and take the next file.**
+  Go on until the inbox is empty. Between files, say one line: "3 filed, 9 left, next: <path>".
+- **Never stop and never ask until the inbox is empty.** No plan to approve, no validation question,
+  no scoping question for a large inbox, no report between files. A contradiction is listed for the
+  end report and the note is left as it is. A file whose second pass will not close stays in the
+  inbox with its line `[ ]`, is not taken again in this run, and the next file is taken.
+- **Step 10 runs once, when the inbox is empty**, and step 11 gives one report for the whole run.
+
+### The whole inbox as one batch
+
+The Workflow below as written, with both protocols of Read at most 1000 lines of a file. Only this
+scope groups across files: five screenshots of one whiteboard become one unit here, and five
+separate files in the other two scopes.
+
+### That path only
+
+- **Process only the path the user named, then stop.** Nothing else in the inbox is listed, opened,
+  planned or moved. A path is taken from the vault root, or as given when absolute; one that does
+  not exist is said in one line, and the run ends.
+- **A file** runs as one file at a time does, for that file alone. **A folder** runs one file at a
+  time inside that folder only, until the folder is empty; "process this folder as one batch" runs
+  the whole-inbox scope on that folder instead.
+- **No question and no stop until the path is done**, as in one file at a time: the validation
+  question is not asked, and every unit goes on the validation list.
+- A file inside `.input/` moves to the trash once filed; a file outside it stays where it is.
+
+**Why:** a plan for the whole inbox reads every file before the first one is filed, and on a large
+inbox the plan is the work that never ends. One file taken alone is filed completely, and the next
+one starts from a clean context.
+
+## Read at most 1000 lines of a file, then file them before you read more
+
+**A hard rule for every file in the inbox, whatever its folder or format, Confluence or not.** Run
+`wc -l` on every text file first. In the whole-inbox scope the result picks one of two protocols; in
+the other two scopes every file is already taken alone, and a file over 1000 lines is read in parts
+as the big-file protocol says.
+
+### Big-file protocol: the inbox holds a file over 1000 lines
+
+- **Take the biggest such file alone, as if the inbox held nothing else.** Open no other inbox file,
+  and make no plan for the whole inbox. Every workflow step after the inventory runs on the current
+  part of this file only. In those steps "the batch" means this part, and the steps that write or
+  show a plan are skipped: the intake log holds only the one line per part below.
+- **No plan, no question, no stop.** Never write or show a plan for the file, never ask the user to
+  approve one, and never stop between parts to report. Go straight from one part to the next until
+  the last part is filed. The intake log gets one line per part once it is filed (`[x] lines
+  1–1000`), as the resume record only.
+- **Ask the validation question once, before the first part, where this workflow has one**; never
+  per part. A contradiction found in a part never stops the file: leave the note as it is, list the
+  contradiction for the end report, and go on with the next unit.
+- **Read one part of at most 1000 lines, ending at a heading near the limit, and file it at once**:
+  extract, place, write, link, run the second pass on that part, mark the part `[x]`. Only then read
+  the next part.
+- **Run the second pass on the part alone.** Cut the part out first,
+  `sed -n '<first>,<last>p' <source> > .wiki/.second-pass/<name>.part-<n>.md`, and give that file to
+  `extract_units.py extract` and `cover`. Lines not read yet are then never counted as gaps.
+- **When its last part is filed, move the file out of the inbox and run `wc -l` again.** The next
+  file over 1000 lines gets the same protocol; when none is left, the small-file protocol takes the
+  rest.
+
+### Small-file protocol: every file is 1000 lines or less
+
+The workflow below runs as written: one plan for the whole inbox, then one unit at a time. No read
+of one file takes more than 1000 lines.
+
+**Why:** a worker given two large files read one, said it was too big and needed a plan, read it
+again, said the same, and filed nothing.
 
 ## Workflow
 
@@ -61,17 +165,37 @@ Empty or absent → carry on, that is the normal state of a young vault.
 ### 3. Inventory the batch — before extracting anything
 
 List every file (recursively, skipping the usual ignores). For each: name, extension, size, mtime,
-and for text files a one-line read of what it appears to be. Report the count and the apparent mix
-before starting.
+and for text files a one-line read of what it appears to be. Report the count and the apparent mix,
+and go on: you do not wait for an answer. Only a batch of 50 files or more waits (Edge cases, below).
+
+**List and measure first, read later, and never read the whole inbox at once.** An inbox can be very
+large, so your first step only lists the files and their sizes (`find … -type f` with `wc -l` for
+text, `du -h` for the rest). For the one-line read, open only the first lines of a file (about 40),
+never all of it. Under the big-file protocol you skip these one-line reads: `wc -l` alone picks the
+file, and no other file is opened. You then read one file at a time, while you file it. A file over 1000 lines switches the run to the big-file protocol
+(Read at most 1000 lines of a file, above).
+**Why:** read whole, a large inbox fills the context before the first unit is filed.
+
+**Flag every file under a reserved inbox folder.** `.input/articles/` and `.input/code-analysis/`
+(and anything else in `wiki-config.json` → `kept_sources`) are filed exactly like the rest and then
+**kept in this vault as well**, with their images, in `articles/<slug>/` and
+`code-analysis/<slug>/` (`references/kept-sources.md`). Run
+`python3 scripts/keep_source.py --vault . folders` first, so a missing reserved folder is created
+rather than reported, and say in the inventory how many files are destined to be kept.
 
 **Flag every transcript in the inventory.** A `.vtt`, an `.srt`, or any export full of timestamps
 and speaker tags is one file and many units, and it is the item most likely to be miscounted as one
 small placement (`references/ingest-sources.md` → Recordings, presentations and discussions).
 
-Nothing tracks what a previous run consumed, and nothing needs to: **the vault is the record.**
-Step 6 checks each unit against what is already there, and material already filed verbatim is
-reported as a duplicate and skipped. `.input/` is cleared at the end of a successful run (step 11),
-so a re-run of a drained inbox finds nothing to do.
+**Flag every Confluence page in the inventory**: every file under `.input/confluence/`, and every
+markdown file that shows Confluence signs. Give its line count. You read, clean and file it in parts,
+never whole (`references/ingest-sources.md` → Confluence pages — read in parts, cleaned while read).
+
+**Between runs, the vault is the record**: nothing tracks what an earlier run consumed. Within a run,
+the intake log is the resume record (step 6).
+Step 6b checks each unit against what is already there, and material already filed verbatim is
+reported as a duplicate and skipped. A kept copy in `articles/` or `code-analysis/` is not filed
+material: its claims count only where a note states them. A filed file has already left the inbox, so a re-run of a drained inbox finds nothing to do.
 
 If you want to know who filed what and when, that is `contributors.py query` — it records every
 written path with its author and timestamp, and it is queried rather than read.
@@ -96,7 +220,7 @@ writes yet, nothing added the source didn't contain.
 
 **Nothing is dropped, and a batch is where dropping happens.** Grouping several scraps into one unit
 merges their *placement*, never their content: every claim from every member file survives into the
-unit. The four things that may be dropped are listed in `references/ingest-sources.md` → Lose
+unit. The six things that may be dropped are listed in `references/ingest-sources.md` → Lose
 nothing, and that list is exhaustive. A unit is not extracted until every fact in its sources has a
 line in its summary.
 
@@ -171,11 +295,19 @@ the material was renamed, reformatted or re-exported. Report the batch totals
 (`47 claims — 31 present, 12 new, 3 sharper, 1 conflicting`), and skip a unit whose every claim
 came back `present`.
 
+**A unit from `.input/articles/` or `.input/code-analysis/` is never skipped here**, even when every
+claim came back `present`. It still goes through filing: its new claims into the notes, its keep
+step, its `derived-from ::` back-edges on every note that holds its claims, and a `relates-to ::`
+link from every other note whose subject it explains (`references/kept-sources.md`). Skipping it
+here skips the keep step, and the article never reaches `articles/`.
+
 ### 7. Check the batch for contradictions
 
 Per `references/conflict-detection.md`, per unit, against what the vault already says. A batch is
 where contradictions cluster — an export that restates an old process, a scrap that supersedes a
-note. Each real conflict is raised before that unit is written.
+note. Collect them in **one list** and present it once, before the first write; never one interruption
+per unit. Under the big-file protocol, and in the one-file and one-path scopes, the list goes into
+the end report and the run is never stopped.
 
 ### 8. Ask the validation question — before a single unit is written
 
@@ -196,7 +328,9 @@ Full rules in `references/tracking.md` → Validation gate.
 
 ### 9. File one unit at a time — and prove each one landed before starting the next
 
-Plan the whole inbox in steps 3–8; **file it one unit at a time.** A unit is one piece of material,
+In the whole-inbox scope, plan the whole inbox in steps 3–8; **file it one unit at a time.** In the
+other two scopes the unit is the current file (Pick the scope, above). With a file over 1000 lines in the inbox, the
+big-file protocol above applies instead (Read at most 1000 lines of a file). A unit is one piece of material,
 so it is usually one source file and sometimes several (five screenshots of one whiteboard). Nothing
 about the next unit is read until the current one is written **and verified**.
 
@@ -215,8 +349,35 @@ Per unit, in this order:
 2. Run the **second pass** on every source file in the unit, per `references/second-pass.md`:
    extract the baseline, `cover` the notes against it, double check both directions, self-critique,
    collect the open questions. Write the gaps it finds **now**.
-3. Mark the unit's line in the intake log `[x]` — **only once its second pass closed.** A unit whose
+3. **Keep the source, if it came from a reserved inbox folder** — only now, after its second pass
+   closed:
+
+   ```bash
+   python3 scripts/keep_source.py --vault . keep <source> --derived <note> --derived <note>
+   ```
+
+   `--derived` names every note that holds a claim of the source: the notes you wrote into **and**
+   the notes whose lines made a claim `present`.
+
+   Then `tags.py set` on the kept path, the `derived-from ::` back-edge in each derived note's
+   `## Related` section, and the kept source's index line. A source that failed its second pass is
+   **not** kept: archiving an artifact whose knowledge never reached the notes is the opposite of
+   what keeping it is for. A copy that fails is a reported warning and never reverses the filing
+   (`references/kept-sources.md`).
+
+   **Improve the kept articles the unit touches, whatever folder the unit came from.** Run
+   `python3 scripts/keep_source.py --vault . derived <note>` for each note you wrote into. Each kept
+   article it lists covers the unit's subject: write the unit's addition or fix into that article as
+   well, and record it with `enhanced` (`references/kept-sources.md` → Improving a kept article).
+
+4. Mark the unit's line in the intake log `[x]` — **only once its second pass closed.** A unit whose
    second pass is still `open` keeps its `[ ]`, and the run says so.
+5. **Move the unit's source files out of the inbox, now**, to `.wiki/.trash/.input/<path>`, without
+   asking (A filed file leaves the inbox at once, above). Then start the next unit.
+   **A file from `.input/articles/` or `.input/code-analysis/` moves only after its kept copy exists.**
+   Run `python3 scripts/keep_source.py --vault . list --kind <folder>` and find the file's
+   `source_file` in it. Not there → run item 3's `keep` now, then move it. An article moved to the
+   trash without its kept copy is an article the vault lost.
 
 The intake log is what makes the run resumable — a unit written but not logged gets filed twice, and
 a unit logged before its second pass carries a mark that says "verified" about work nobody checked.
@@ -279,27 +440,8 @@ Second pass: 14/14 files closed, 41 units recovered, 3 invented claims removed, 
 Then the standard blocks (`references/modes/update.md` → Report) for questions, normalizations,
 links, glossary, index repairs, validation, and the `.rag`/graph line.
 
-End by saying explicitly that **the staging folder was not modified**.
-
-### 12. Offer to clear the inbox
-
-**A required step.** Once the batch is filed and reported, ask — do not leave it implied, and do not
-end the run without asking:
-
-> I filed 14 files from `.input/`. Shall I move them to `.wiki/.trash/`, or do you want to keep them
-> where they are?
-
-- **Yes** → move them into `.wiki/.trash/`, preserving their filenames. Create the folder if needed.
-  Report what moved.
-- **No** → leave them exactly where they are and say so.
-
-**Move, never delete.** `.wiki/.trash/` is recoverable; a deletion is not, and material the user
-dropped in an inbox is the last thing to destroy on a guess. If a name already exists in the trash,
-suffix it rather than overwriting.
-
-Why this is asked rather than assumed: a full `.input/` means the next run re-reads material it has
-already filed, so leaving it is a real cost — but the files are the user's, and some people keep the
-originals deliberately.
+End by listing the files moved out of the inbox, and every file left in it with the reason it
+stayed. Never ask whether to clear the inbox: each filed file already left it in step 9.
 
 ## Deciding a new folder
 
@@ -319,17 +461,21 @@ End with the checklist (`SKILL.md` → Closeout checklist). For `intake` the man
 
 session startup (READY token) · git safety · **domain context read** · units filed (count) ·
 **second pass closed (files closed / files in batch)** · conflict check · validation gate ·
-links · index updated · intake log updated · contributors recorded · graph rescanned ·
-**search stated** · search index refreshed · **inbox cleared (asked)**
+links · index updated · intake log updated · **kept sources (count, or `[-]` when the batch had
+none)** · contributors recorded · graph rescanned ·
+**search stated** · search index refreshed · **filed files moved out of the inbox (count, and files left with their reason)**
 
-The last one is the one most often missed — if you did not ask, the line is `[ ]`, not absent.
+The last one is the one most often missed: a filed file still in the inbox makes the line `[ ]`, never absent.
 
 ## Edge cases
 
 - **Batch is huge (50+ items)** — report the inventory and propose a scoping cut before filing
-  everything blind. This is the one place asking is cheaper than guessing.
-- **An item is already in the vault verbatim** — skip it, list it under "already filed".
-- **Two units duplicate each other** — merge them into one unit at step 3.
+  everything blind. This is the one place asking is cheaper than guessing. It applies only in the
+  whole-inbox scope, and never under the big-file protocol.
+- **An item is already in the vault verbatim** — skip it, list it under "already filed". A kept
+  copy under `articles/` or `code-analysis/` does not count: the item is checked claim by claim
+  against the notes (`references/placement-rules.md` → Rule 0).
+- **Two units duplicate each other** — merge them into one unit at step 4.
 - **A file can't be read** — list it as not filed, with the reason. Never guess contents from a
   filename.
 - **A whole subfolder in the staging area is one topic** — treat it as a unit boundary; the user's
@@ -338,5 +484,6 @@ The last one is the one most often missed — if you did not ask, the line is `[
   stays `[ ]`, and the batch continues with the next unit. Never mark it filed to keep the report
   tidy.
 - **`.input/` is empty** — say so and stop. That's the normal state of a drained inbox.
-- **Run interrupted** — re-run it. The vault shows what already landed, and step 6's
-  duplicate check skips those units; nothing needs a resume file.
+- **Run interrupted** — resume from the last block of `.wiki/intake-log.md`, never from `.input/`:
+  continue at the first unticked line. Every filed unit is already ticked and its file already moved
+  out, so nothing is filed twice.

@@ -43,7 +43,7 @@ note ever should.
 2. **Dry run.** The script reports without `--yes`:
 
    ```bash
-   python3 .agents/skills/local-wiki/scripts/reset_vault.py --vault {{VAULT_PATH}} --scope sample
+   python3 .agents/skills/local-wiki/scripts/reset_vault.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki --scope sample
    ```
 
 3. **Show the count and the folder breakdown**, and wait for the user to confirm.
@@ -51,8 +51,8 @@ note ever should.
 5. **Rebuild**, in this order — each step depends on the one before:
 
    ```bash
-   python3 .agents/skills/local-wiki/scripts/scan_vault.py --root {{VAULT_PATH}} --out .wiki/manifest.json
-   python3 .agents/skills/local-wiki/scripts/graph.py scan --vault {{VAULT_PATH}}
+   python3 .agents/skills/local-wiki/scripts/scan_vault.py --root /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki --out .wiki/manifest.json
+   python3 .agents/skills/local-wiki/scripts/graph.py scan --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki
    .rag/bin/rag update --quiet
    ```
 
