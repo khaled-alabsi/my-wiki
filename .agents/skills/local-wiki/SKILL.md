@@ -319,6 +319,15 @@ a from-scratch rebuild discards descriptions people have refined. That is a `wik
   `- Expected:` and `- Went on by:`. A missing file is created with the heading
   `# Feedback to the developer of the wiki skill`. Append only, never fix a skill script from a
   vault run, and go on with the work: the wiki package's `feedback` mode checks and fixes it.
+- **Write down every way the instructions or the tools could make the work better, in the same
+  file**: a step you did by hand that a script could do, a script option you needed and did not
+  have, a check you made by eye, an instruction you read twice or had to guess at, a command whose
+  output was too long or too short to use. Working round it yourself is not enough: the next worker
+  meets the same thing. Append it as `## Idea: <what would make the work better, in one line>`
+  followed by the lines `- When:` (printed by `date`), `- Mode and step:`, `- What happened:` (what
+  you did instead and what it cost: the extra commands, the guess) and `- What would help:` (the
+  instruction, option or tool you wish you had had). An idea already listed gets one
+  `- Seen again:` line. Write it the moment you notice it, and go on with the work.
 - **A note never names an inbox file as its source.** No `Source:` line, no `sources:` field, no link
   into `.input/` or `.wiki/.trash/`: inbox files are temporary. Only a kept article is named, through
   `derived-from ::` (`references/note-shaping.md` → What never happens).
