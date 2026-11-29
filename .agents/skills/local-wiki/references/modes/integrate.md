@@ -74,10 +74,10 @@ Run the git check once per run (`references/git-safety.md`), and read `.wiki/dom
 
 Run `wc -l` on it. Read it whole when it is 1000 lines or less; otherwise read and integrate it in
 parts of at most 1000 lines, each ending at a heading (`references/modes/intake.md` → Read at most
-1000 lines of a file). A file read in parts keeps its resume record with `scripts/progress.py`
-exactly as intake's big-file protocol says: `start`, then `part`, `unit`, `decide`, `report` and
-`part-done` per part, `show` first after a compaction, and `done` as the file's last step, after
-its log line is `[x]`. Open every image it links. Decide whether it is a note or raw material
+1000 lines of a file). Run `scripts/progress.py start <file>` first: for a file over 1000 lines
+or 20 images it cuts the parts and keeps the resume record exactly as intake's big-file protocol
+says: `part`, `image` for every image opened, `unit`, `decide`, `report` and `part-done` per part,
+`show` first after a compaction, and `done` as the file's last step, after its log line is `[x]`. Open every image it links. Decide whether it is a note or raw material
 (change 6 above).
 
 ### 2. Find what it relates to

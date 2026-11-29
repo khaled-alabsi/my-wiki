@@ -179,29 +179,43 @@ parts as the big-file protocol says.
 - **Ask the validation question once, before the first part, where this workflow has one**; never
   per part. A contradiction found in a part never stops the file: leave the note as it is, list the
   contradiction for the end report, and go on with the next unit.
-- **Read one part of at most 1000 lines, ending at a heading near the limit, and file it at once**:
-  extract, place, write, link, run the second pass on that part, mark the part `[x]`. Only then read
-  the next part.
-- **Run the second pass on the part alone.** Cut the part out first,
-  `sed -n '<first>,<last>p' <source> > .wiki/.second-pass/<name>.part-<n>.md`, and give that file to
-  `extract_units.py extract` and `cover`. Lines not read yet are then never counted as gaps. When
-  the part's second pass closes, delete the part file and its units file.
-- **Keep the file's resume record with `scripts/progress.py`, so a compaction loses nothing.** It
-  holds which parts are done, which pieces of the current part went into which note, the decisions
-  later parts must keep, and the next step, in `.wiki/progress/` (every command takes `--vault <vault>`):
-  - before the first part: `start <source> --lines <n>`; when it says the file is already in
-    progress, go on from its `NEXT:` line
-  - before reading a part: `part <source> <first>-<last>`
+- **Read one part, the one `progress.py part` began, and file it at once**: extract, place, write,
+  link, run the second pass on that part, mark the part `[x]`. Only then begin the next part.
+- **Run the second pass on the part alone.** `part-done` does it for you: it cuts the part into
+  `.wiki/.second-pass/`, runs `extract_units.py extract` and `cover` on it against the notes the part
+  wrote, and deletes both files once every flagged unit has an answer. Lines not read yet are never
+  counted as gaps.
+- **Let `scripts/progress.py` cut the file and keep its resume record, so a compaction loses
+  nothing.** Run `start <source>` (every command takes `--vault <vault>`) on any file you are about to
+  file: it says "no record needed" for a file of 1000 lines or less with 20 images or less, which
+  then runs as usual. For a bigger one it cuts the parts itself: at most 1000 lines and at most 20
+  images still to read each, at headings when it can, never inside a code block, a diagram or a
+  table's row, and never between an image and its paragraphs. Never choose part ranges yourself, and
+  never read the source whole: read each part with the command `part` prints.
+  - `part <source>`: begins the next part, and prints its read command and the images to open
+  - every image is opened and read, none is skipped: run `image <source> <id> --reading "<what it
+    shows>" --outcome redrawn|kept|text --note <note>` after opening it (`text` also takes
+    `--sentence "<the note's sentence that already says it>"`). An identical picture used in many
+    places has one id: it is opened once and its reading serves every place. Small images are listed
+    together, so open them in one look. A missing or remote image cannot be opened and goes to the
+    report by itself
   - after each piece is written: `unit <source> "<what the piece is>" --note <note path>`
   - a decision later parts must keep (a term choice, a new folder): `decide <source> "<decision>"`
   - a contradiction or a gap for the end report: `report <source> "<item>"`
-  - after the part's second pass closes: `part-done <source>`
+  - `part-done <source>` runs the part's gates and marks it checked only when all pass: every image
+    has a reading and its outcome shows in the note (a mermaid diagram or a table for `redrawn`, a
+    link for `kept`, the named sentence for `text`), every diagram became mermaid that the validator
+    passes, no note holds a ticket number, and every unit the coverage check flags has an answer. For
+    a flagged unit, write what is missing, or run `gap <source> <unit> --answer "<where it is now, or
+    why it is covered>"`. It lists exactly what fails; fix it and run it again. It cannot check
+    people's names: search the notes for them yourself before it
 - **After a compaction, run `progress.py --vault <vault> show` before anything else**, and go on from
   its `NEXT:` line: never redo a piece it lists, and never trust your memory of what was done.
 - **When its last part is filed, move the file out of the inbox (or leave it, with `keep-inbox`) and
   run `wc -l` again.** The next file over 1000 lines gets the same protocol; when none is left, the
   small-file protocol takes the rest.
-- **The file's last step is `progress.py --vault <vault> done <source>`**, which deletes its record.
+- **The file's last step is `progress.py --vault <vault> done <source>`**, which deletes its record
+  once every part is checked, and prints the report items it kept.
   The closeout's `progress file cleared` line is `[x]` only when `show` prints `no source in
   progress`.
 
