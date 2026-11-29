@@ -65,6 +65,7 @@ for you below.
 | `ask` | Answer a question from the vault: read the question, restate it with its assumptions, search twice, verify every claim, cite; a long answer is also written to `.wiki/answers/` |
 | `where` | Say where incoming material would go, and write nothing |
 | `intake` | Drain `.input/` (or a named folder) into the vault. No argument: one file at a time until the inbox is empty, never stopping or asking; `scope=all`: the whole inbox as one batch; `only=<path>` or "process this only": that path, then stop; `keep-inbox` or "don't trash": filed files stay in the inbox |
+| `integrate` | Make a file or folder you copied straight into this vault part of the wiki, where it sits: it keeps its place and its text and gains tags, links, `## Related`, answers and the vault's terms; the notes it relates to gain its new facts and links back; the index and glossary gain its lines (`references/modes/integrate.md`) |
 | `refresh` | Re-describe what changed, re-index, re-scan the graph |
 | `audit` | Report duplicates, orphans, broken links, index drift, split candidates |
 | `refactor` | Restructure on your instruction — move, rename, merge, split — then repair every link, the index, the graph and the search index |
@@ -84,6 +85,7 @@ for you below.
 | Content attached or pasted, no question asked | `update` |
 | A **directory path** as the source, or "process my inbox" / "drain `.input/`" | `intake` |
 | A path inside `.input/`, or any path with "process this" / "process this only" | `intake`, that path only |
+| "integrate" with a path inside the vault, outside `.input/` — "integrate billing/imported/" | `integrate` |
 | Interrogative — "how", "what", "why", "where is", "who", or ends in `?` | `ask` |
 | "where would this go", "don't write yet", "just tell me" | `where` |
 | "re-index", "refresh", "I edited notes directly", "I pulled changes" | `refresh` |
@@ -311,6 +313,11 @@ a from-scratch rebuild discards descriptions people have refined. That is a `wik
   `.wiki/.trash/.input/`, without asking. Nothing else in `.input/` is edited, renamed, moved or
   deleted (`references/modes/intake.md`). With `keep-inbox` ("don't trash", "don't clean the
   inbox"), nothing is moved and the filed files stay where they are.
+- **`integrate` edits the file it integrates within a fixed list, and never moves it.** It may remove
+  project bookkeeping from that file, and rewrite it at the same path only when it is raw material
+  the wiki never holds as written (a transcript, a chat, a user story). The original goes to
+  `.wiki/.trash/` before the first edit, and a diff or the second pass proves no claim left
+  (`references/modes/integrate.md`).
 - **Every write updates the index entries it affects, in the same run.** The index never drifts
   silently.
 - **An index conflict found mid-task is fixed before the decision that depends on it**
@@ -338,7 +345,8 @@ a from-scratch rebuild discards descriptions people have refined. That is a `wik
 3. **Load the mode file** and follow it — remember the prefix above, e.g.
    `.agents/skills/local-wiki/references/modes/update.md`:
    `references/modes/update.md` (`update` and `where`), `references/modes/ask.md`,
-   `references/modes/intake.md`, `references/modes/refresh.md`, `references/modes/audit.md`,
+   `references/modes/intake.md`, `references/modes/integrate.md`, `references/modes/refresh.md`,
+  `references/modes/audit.md`,
    `references/modes/refactor.md`, `references/modes/learn.md`, `references/modes/tag.md`,
    `references/modes/reshape.md`, `references/modes/reset.md`, `references/modes/enhance.md`.
 
