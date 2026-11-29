@@ -257,14 +257,17 @@ def _find_carriers(tags_by_note: dict, node: str) -> list[str]:
 
 
 def _list_cheapest_merges(vault: Path, inventory: dict) -> list[str]:
-    """Commands that free a slot at the least cost: the leaves fewest notes carry, into their parent."""
+    """Commands that free a slot at the least cost: the leaves fewest notes carry, into their parent.
+    Each command ends with how many notes carry that leaf, so the reader sees what a merge rewrites."""
 
     tags_by_note, _bad = scan_vault.walk_tags(str(vault))
     parents = {_find_parent(tag) for tag in inventory}
     leaves = [tag for tag in inventory if tag not in parents and _find_parent(tag)]
-    ranked = sorted(leaves, key=lambda tag: (len(_find_carriers(tags_by_note, tag)), _split_segments(tag)))
+    carriers = {tag: len(_find_carriers(tags_by_note, tag)) for tag in leaves}
+    ranked = sorted(leaves, key=lambda tag: (carriers[tag], _split_segments(tag)))
 
-    return [_render_command(vault, "move", tag, _find_parent(tag)) for tag in ranked[:MERGE_CANDIDATES_SHOWN]]
+    return [f"{_render_command(vault, 'move', tag, _find_parent(tag))}   # {carriers[tag]} note(s)"
+            for tag in ranked[:MERGE_CANDIDATES_SHOWN]]
 
 
 # --- notes --------------------------------------------------------------------------------------
@@ -330,6 +333,22 @@ def _rewrite_note_tags(vault: Path,
 
 
 # --- the work list ------------------------------------------------------------------------------
+
+def _kept_source_paths(vault: Path) -> set[str]:
+    """The vault's kept sources, from their ledger. Counted apart from the notes, never mixed in.
+
+    A kept source carries tags like any note, so it is still tagged; what it must never do is
+    change the tag coverage of the vault's own notes (references/kept-sources.md).
+    """
+    try:
+        data = json.loads(vault.joinpath(".wiki", "kept-sources.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    rows = data.get("kept") if isinstance(data, dict) else data
+    if not isinstance(rows, list):
+        return set()
+    return {str(row.get("path", "")).replace(os.sep, "/") for row in rows if row.get("path")}
+
 
 def _load_manifest_notes(vault: Path, index_name: str) -> list[dict]:
     """The notes worth tagging, from the last scan: no routing files, no working folders."""
@@ -653,11 +672,17 @@ def run_check(vault: Path, args: argparse.Namespace) -> int:
         warnings.append(f"the tree holds {len(inventory)} of {nodes_max} nodes")
 
     # STEP 3: report - every failure names the command that clears it
-    tagged = sum(1 for tags in tags_by_note.values() if tags)
+    kept_paths = _kept_source_paths(vault)
+    note_tags = {rel: tags for rel, tags in tags_by_note.items() if rel not in kept_paths}
+    kept_tags = {rel: tags for rel, tags in tags_by_note.items() if rel in kept_paths}
+    tagged = sum(1 for tags in note_tags.values() if tags)
+    kept_tagged = sum(1 for tags in kept_tags.values() if tags)
     is_consistent = not failures
     if args.json:
         print(json.dumps({"ok": is_consistent, "nodes": len(inventory), "tagged_notes": tagged,
-                          "notes": len(tags_by_note), "failures": failures, "warnings": warnings},
+                          "notes": len(note_tags), "kept_sources": len(kept_tags),
+                          "tagged_kept_sources": kept_tagged,
+                          "failures": failures, "warnings": warnings},
                          indent=2, ensure_ascii=False))
     else:
         for failure in failures:
@@ -666,8 +691,9 @@ def run_check(vault: Path, args: argparse.Namespace) -> int:
         for warning in warnings:
             print(f"warn  {warning}")
         state = "OK" if is_consistent else "DRIFT"
-        print(f"tags check {state}: {len(inventory)} nodes, {tagged} of {len(tags_by_note)} notes "
-              f"tagged, {len(failures)} failure(s), {len(warnings)} warning(s)")
+        kept_line = (f", {kept_tagged} of {len(kept_tags)} kept sources tagged" if kept_tags else "")
+        print(f"tags check {state}: {len(inventory)} nodes, {tagged} of {len(note_tags)} notes "
+              f"tagged{kept_line}, {len(failures)} failure(s), {len(warnings)} warning(s)")
 
     return 0 if is_consistent else EXIT_DRIFT
 

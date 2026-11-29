@@ -306,6 +306,17 @@ a from-scratch rebuild discards descriptions people have refined. That is a `wik
   for it (`references/ingest-sources.md` → Write only knowledge in a note).
 - **A wiki run creates no task.** No `tasks/` folder, no `TASK.md`, no `TODO.md`, in any mode: the
   run's record is the vault's `.wiki/` log and the report.
+- **Report every struggle and every issue in the vault's feedback file, in every mode and at every
+  step**: filing, searching, answering, tagging, linking, indexing, any script. You struggle or found
+  an issue when a script fails, refuses, or prints what another script contradicts; when an
+  instruction is unclear or contradicts another; when a step is tried twice without progress; or when
+  a search finds nothing the vault should hold. Run `grep -n '^## Issue' feedback-to-developer.md`
+  first: an issue already there gets one `- Seen again: <time>, <command>` line. A new one is
+  appended as `## Issue: <what is wrong, in one line>` followed by the lines `- When:` (printed by
+  `date`), `- Mode and step:`, `- Command:` (exact), `- Output:` (the exact lines that show it),
+  `- Expected:` and `- Went on by:`. A missing file is created with the heading
+  `# Feedback to the developer of the wiki skill`. Append only, never fix a skill script from a
+  vault run, and go on with the work: the wiki package's `feedback` mode checks and fixes it.
 - **A note never names an inbox file as its source.** No `Source:` line, no `sources:` field, no link
   into `.input/` or `.wiki/.trash/`: inbox files are temporary. Only a kept article is named, through
   `derived-from ::` (`references/note-shaping.md` → What never happens).
