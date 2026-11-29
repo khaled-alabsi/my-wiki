@@ -328,6 +328,8 @@ a from-scratch rebuild discards descriptions people have refined. That is a `wik
   you did instead and what it cost: the extra commands, the guess) and `- What would help:` (the
   instruction, option or tool you wish you had had). An idea already listed gets one
   `- Seen again:` line. Write it the moment you notice it, and go on with the work.
+- **Add to a log with `>>` or an edit at its end, never with `>` or a write of the whole file**: the intake
+  log, the feedback file, every `.wiki/` log. `>` empties the file first, and every earlier line is lost.
 - **A note never names an inbox file as its source.** No `Source:` line, no `sources:` field, no link
   into `.input/` or `.wiki/.trash/`: inbox files are temporary. Only a kept article is named, through
   `derived-from ::` (`references/note-shaping.md` → What never happens).
