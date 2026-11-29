@@ -29,6 +29,9 @@ from pathlib import Path
 TOOL = Path(__file__).resolve().parent / "startup.py"
 SKILL_REL = Path(".agents") / "skills" / "local-wiki"
 EXIT_BLOCKED = 3
+SKILL_TEXT = "# Local wiki\n\nRead me whole.\n"
+MODE_TEXT = "# Update\n\nStep 1.\nStep 2.\nStep 3.\n"
+READ_SKILL = ("--read", "SKILL.md=3")
 
 _failures: list[str] = []
 _passed = 0
@@ -69,6 +72,9 @@ def make_vault(tmp: Path, memory: str | None = None, remote: str | None = None,
     skill = vault / SKILL_REL
     (skill / "scripts").mkdir(parents=True)
     shutil.copy(TOOL, skill / "scripts" / "startup.py")
+    (skill / "SKILL.md").write_text(SKILL_TEXT)
+    (skill / "references" / "modes").mkdir(parents=True)
+    (skill / "references" / "modes" / "update.md").write_text(MODE_TEXT)
     for name in ("test_contributors.py", "test_graph.py"):
         (skill / "scripts" / name).write_text(f"import sys; sys.exit({sibling_exit})\n")
     (skill / "remote_instructions.md").write_text(
@@ -103,7 +109,7 @@ def test_uninstalled_rag_blocks() -> None:
 def test_absent_rag_is_ready() -> None:
     """A vault with no .rag workspace is the normal case, not a deficiency."""
     with tempfile.TemporaryDirectory() as tmp:
-        proc = run(make_vault(Path(tmp), memory=REGISTERED), "check")
+        proc = run(make_vault(Path(tmp), memory=REGISTERED), "check", *READ_SKILL)
         check("3 no .rag workspace is READY", proc.returncode == 0, proc.stdout)
 
 
@@ -113,7 +119,7 @@ def test_manual_example_is_not_an_instruction() -> None:
             "# Remote instructions\n\n## How to write one\n\n"
             "```markdown\n## RI-003 — regenerate the graph cache\n```\n\n"
             "<!-- Admins: add entries below. Newest last. -->\n\n_No instructions yet._\n"))
-        proc = run(vault, "check")
+        proc = run(vault, "check", *READ_SKILL)
         check("4 documented example is not pending", proc.returncode == 0, proc.stdout)
         check("4 reports none pending", "none pending" in proc.stdout, proc.stdout)
 
@@ -204,7 +210,7 @@ def test_user_id_is_repaired_from_email() -> None:
 def test_verify_rejects_an_invented_token() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         vault = make_vault(Path(tmp), memory=REGISTERED)
-        run(vault, "check")
+        run(vault, "check", *READ_SKILL)
         token = json.loads((vault / ".wiki" / ".startup-receipt.json").read_text())["token"]
         check("10 the real token verifies", run(vault, "verify", "--token", token).returncode == 0)
         bad = run(vault, "verify", "--token", "2026-01-01-deadbeef")
@@ -220,6 +226,38 @@ def test_verify_rejects_a_blocked_receipt() -> None:
         check("11 a BLOCKED receipt does not verify", proc.returncode == EXIT_BLOCKED, proc.stderr)
 
 
+def test_unread_skill_blocks() -> None:
+    """The defect the gate was written for: a session that never opened SKILL.md is not READY."""
+    with tempfile.TemporaryDirectory() as tmp:
+        proc = run(make_vault(Path(tmp), memory=REGISTERED), "check")
+        check("13 no --read blocks", proc.returncode == EXIT_BLOCKED, proc.stdout)
+        check("13 names SKILL.md and the flag", "--read SKILL.md=" in proc.stdout, proc.stdout)
+
+
+def test_wrong_line_number_blocks_without_the_answer() -> None:
+    """A guessed number fails, and the refusal never prints the right one."""
+    with tempfile.TemporaryDirectory() as tmp:
+        proc = run(make_vault(Path(tmp), memory=REGISTERED), "check", "--read", "SKILL.md=2")
+        check("14 a wrong number blocks", proc.returncode == EXIT_BLOCKED, proc.stdout)
+        check("14 the right number is not shown",
+              "SKILL.md=3" not in proc.stdout and "3 lines" not in proc.stdout, proc.stdout)
+
+
+def test_mcp_caller_skips_the_skill_read() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        proc = run(make_vault(Path(tmp), memory=REGISTERED), "check", "--mcp")
+        check("15 the MCP server is READY without --read", proc.returncode == 0, proc.stdout)
+
+
+def test_verify_read_checks_a_mode_file() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        vault = make_vault(Path(tmp), memory=REGISTERED)
+        good = run(vault, "verify-read", "--read", "references/modes/update.md=5")
+        check("16 the right count verifies", good.returncode == 0, good.stderr)
+        bad = run(vault, "verify-read", "--read", "references/modes/update.md=4")
+        check("16 a wrong count is refused", bad.returncode == EXIT_BLOCKED, bad.stdout)
+
+
 def main() -> int:
     print("startup.py")
     for fn in (test_unregistered_blocks, test_uninstalled_rag_blocks, test_absent_rag_is_ready,
@@ -227,7 +265,9 @@ def main() -> int:
                test_failed_step_leaves_flag_unset, test_passing_steps_stamp_the_flag,
                test_missing_index_fails_the_retrieval_test,
                test_stale_flag_is_caught, test_user_id_is_repaired_from_email,
-               test_verify_rejects_an_invented_token, test_verify_rejects_a_blocked_receipt):
+               test_verify_rejects_an_invented_token, test_verify_rejects_a_blocked_receipt,
+               test_unread_skill_blocks, test_wrong_line_number_blocks_without_the_answer,
+               test_mcp_caller_skips_the_skill_read, test_verify_read_checks_a_mode_file):
         try:
             fn()
         except Exception as exc:  # a crash is a failure, not an abort

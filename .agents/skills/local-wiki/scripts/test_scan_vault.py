@@ -487,6 +487,48 @@ def test_walk_tags_reads_heads_only() -> None:
           not any(path.startswith(".") for path in got), str(sorted(got)))
 
 
+def test_kept_source_is_counted_apart_from_the_notes() -> None:
+    manifest = scan({
+        "banking/identity.md": "# Identity\n",
+        "articles/id-model/id-model.md":
+            "---\nkept_source: articles\nderived_notes:\n  - banking/identity.md\n---\n# Id model\n",
+    })
+    check("kept source listed", manifest["kept_sources"] == ["articles/id-model/id-model.md"],
+          str(manifest.get("kept_sources")))
+    check("note_count excludes it", manifest["note_count"] == 1, str(manifest.get("note_count")))
+    check("file_count still counts every file", manifest["file_count"] == 2,
+          str(manifest.get("file_count")))
+
+
+def test_derived_notes_frontmatter_becomes_a_source_of_edge() -> None:
+    manifest = scan({
+        "banking/identity.md": "# Identity\n",
+        "articles/id-model/id-model.md":
+            "---\nkept_source: articles\nderived_notes:\n  - banking/identity.md\n---\n# Id model\n",
+    })
+    kept = next(r for r in manifest["files"] if r["path"].startswith("articles/"))
+    links = [l for l in kept["links"] if l.get("rel_type") == "source-of"]
+    check("one source-of edge", len(links) == 1, str(kept["links"]))
+    check("edge target is vault-relative",
+          links and links[0]["target"] == "banking/identity.md",
+          str(links[0]["target"]) if links else "no edge")
+    check("backlink reaches the note",
+          manifest["backlinks"].get("banking/identity.md") == ["articles/id-model/id-model.md"],
+          str(manifest["backlinks"]))
+
+
+def test_derived_from_is_in_the_vocabulary() -> None:
+    manifest, out = scan_verbose({
+        "banking/identity.md":
+            "# Identity\n\n## Related\n- derived-from :: [id-model.md](../articles/id-model/id-model.md) - the article\n",
+        "articles/id-model/id-model.md": "# Id model\n",
+    })
+    note = next(r for r in manifest["files"] if r["path"] == "banking/identity.md")
+    types = [l.get("rel_type") for l in note["links"]]
+    check("derived-from kept as itself", "derived-from" in types, str(types))
+    check("not reported as unrecognised", "unrecognised relation type" not in out, out[:160])
+
+
 def main() -> int:
     if not SCANNER.exists():
         print(f"scan_vault.py not found at {SCANNER}", file=sys.stderr)
@@ -506,7 +548,10 @@ def main() -> int:
                test_note_without_temporal_frontmatter_is_unbounded,
                test_every_written_form_of_tags_reads_the_same, test_note_without_tags_has_none,
                test_malformed_tag_is_reported_and_never_fatal, test_tags_per_note_are_capped,
-               test_manifest_carries_the_tag_inventory, test_walk_tags_reads_heads_only):
+               test_manifest_carries_the_tag_inventory, test_walk_tags_reads_heads_only,
+               test_kept_source_is_counted_apart_from_the_notes,
+               test_derived_notes_frontmatter_becomes_a_source_of_edge,
+               test_derived_from_is_in_the_vocabulary):
         try:
             fn()
         except Exception as exc:

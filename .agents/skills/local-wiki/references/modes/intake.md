@@ -186,9 +186,24 @@ parts as the big-file protocol says.
   `sed -n '<first>,<last>p' <source> > .wiki/.second-pass/<name>.part-<n>.md`, and give that file to
   `extract_units.py extract` and `cover`. Lines not read yet are then never counted as gaps. When
   the part's second pass closes, delete the part file and its units file.
-- **When its last part is filed, move the file out of the inbox and run `wc -l` again.** The next
-  file over 1000 lines gets the same protocol; when none is left, the small-file protocol takes the
-  rest.
+- **Keep the file's resume record with `scripts/progress.py`, so a compaction loses nothing.** It
+  holds which parts are done, which pieces of the current part went into which note, the decisions
+  later parts must keep, and the next step, in `.wiki/progress/` (every command takes `--vault <vault>`):
+  - before the first part: `start <source> --lines <n>`; when it says the file is already in
+    progress, go on from its `NEXT:` line
+  - before reading a part: `part <source> <first>-<last>`
+  - after each piece is written: `unit <source> "<what the piece is>" --note <note path>`
+  - a decision later parts must keep (a term choice, a new folder): `decide <source> "<decision>"`
+  - a contradiction or a gap for the end report: `report <source> "<item>"`
+  - after the part's second pass closes: `part-done <source>`
+- **After a compaction, run `progress.py --vault <vault> show` before anything else**, and go on from
+  its `NEXT:` line: never redo a piece it lists, and never trust your memory of what was done.
+- **When its last part is filed, move the file out of the inbox (or leave it, with `keep-inbox`) and
+  run `wc -l` again.** The next file over 1000 lines gets the same protocol; when none is left, the
+  small-file protocol takes the rest.
+- **The file's last step is `progress.py --vault <vault> done <source>`**, which deletes its record.
+  The closeout's `progress file cleared` line is `[x]` only when `show` prints `no source in
+  progress`.
 
 ### Small-file protocol: every file is 1000 lines or less
 
@@ -544,7 +559,8 @@ session startup (READY token) · git safety · **domain context read** · units 
 **second pass closed (files closed / files in batch)** · conflict check · validation gate ·
 links · index updated · intake log updated · **kept sources (count, or `[-]` when the batch had
 none)** · contributors recorded · graph rescanned ·
-**search stated** · search index refreshed · **filed files moved out of the inbox (count, and files left with their reason)**
+**search stated** · search index refreshed · **filed files moved out of the inbox (count, and files left with their reason)** ·
+**progress file cleared (`[-]` when no file was over 1000 lines)**
 
 The last one is the one most often missed: a filed file still in the inbox makes the line `[ ]`, never absent.
 

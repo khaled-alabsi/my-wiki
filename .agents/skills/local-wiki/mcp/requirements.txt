@@ -1,0 +1,11 @@
+# Installed into the VAULT's own environment, `<vault>/.rag/.venv`, which `install.py` already
+# created for the semantic index. One interpreter then has both `rag_toolkit` and `mcp` importable,
+# which is why `.mcp.json` points at it rather than at a system python.
+#
+#   <vault>/.rag/.venv/bin/python -m pip install -r requirements.txt
+#
+# A vault with no `.rag/.venv` runs this server under whatever interpreter starts it; only `mcp` is
+# then required, and the semantic search tool reports itself unavailable rather than failing.
+mcp==2.2.0
+ripgrep==15.1.0
+bashlex==0.18

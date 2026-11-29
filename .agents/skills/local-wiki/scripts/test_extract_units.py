@@ -8,7 +8,7 @@ Every case here is a way a second pass can lie. The two that matter most:
   NUMBER   a note that says "above a threshold" where the source said "above 15,000 EUR" must come
            back UNCOVERED. This is the exact loss the second pass exists to catch, and an overlap
            score alone passes it, because every other word in the sentence is present.
-  QA       a transcript's question-and-answer stretch yields units like any other text. A checker
+  QA       a transcript's question-and-answer passage yields units like any other text. A checker
            that drops them silently reproduces the failure that prompted this file.
 
 The no-false-positive cases are as load-bearing as the rest: a checker that flags material the note
@@ -139,7 +139,7 @@ def test_fully_carried_unit_passes() -> None:
     check("CARRIED it is not reported as a gap", "UNCOVERED" not in out, out)
 
 
-def test_qa_stretch_yields_units() -> None:
+def test_qa_passage_yields_units() -> None:
     vtt = (
         "WEBVTT\n\n1\n00:10:00.000 --> 00:10:04.000\nQuestion: what happens to non-German customers?\n\n"
         "2\n00:10:05.000 --> 00:10:09.000\nAnswer: they are handled through the obligation library.\n"

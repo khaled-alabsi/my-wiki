@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
 """The session startup gate, as a tool rather than as prose.
 
-Stdlib only. Four subcommands:
+Stdlib only. Five subcommands:
 
-    startup.py --vault <v> check [--json]     the four checks, read-only; prints a verdict
+    startup.py --vault <v> check --read SKILL.md=<n> [--json] [--mcp]
+                                              the five checks, read-only; prints a verdict
     startup.py --vault <v> register --username X --email Y
     startup.py --vault <v> first-run          install, test, and ONLY then stamp first_run
     startup.py --vault <v> verify --token T   prove `check` returned READY this session
+    startup.py --vault <v> verify-read --read <file>=<n> ...
+                                              prove a skill file was read to its last line
+
+Check 5 is the skill-read gate: `--read SKILL.md=<n>` passes only when <n> is the number of the
+skill's last line, which a session learns by reading the file whole and nothing else. A wrong
+number is refused without saying the right one.
 
 Why a tool and not four paragraphs an agent reads:
 
@@ -46,6 +53,7 @@ MEMORY_NAME = "memory_local.md"
 CONFIG_NAME = "wiki-config.json"
 ADMIN_ENTRY_MARKER = "<!-- Admins: add entries below"
 REQUIRED_FIELDS = ("username", "email", "user_id", "first_run")
+SKILL_ENTRY = "SKILL.md"
 
 READY = "READY"
 BLOCKED = "BLOCKED"
@@ -208,6 +216,52 @@ def check_reorg(vault: Path) -> dict:
     return {"ok": True, "overdue": False, "detail": "not overdue"}
 
 
+def count_lines(path: Path) -> int:
+    return len(path.read_text(encoding="utf-8").splitlines())
+
+
+def parse_read_claims(claims: list[str]) -> dict[str, str]:
+    """`<file>=<last line number>` pairs as given, each file relative to the skill folder."""
+    parsed: dict[str, str] = {}
+    for claim in claims:
+        name, _, lines = claim.partition("=")
+        parsed[name.strip()] = lines.strip()
+
+    return parsed
+
+
+def find_wrong_read_claims(skill_dir: Path, claims: dict[str, str]) -> list[str]:
+    """Every claim whose file is missing or whose number is not the file's last line.
+
+    The right number is never printed: a session that could read it here would pass the gate
+    without opening the file, which is the one thing the gate exists to stop.
+    """
+    wrong = []
+    for name, lines in claims.items():
+        path = skill_dir / name
+        if not path.is_file():
+            wrong.append(f"{name}: no such file in the skill")
+        elif lines != str(count_lines(path)):
+            wrong.append(f"{name}: {lines or 'no number'} is not its last line, so it was not read to the end")
+
+    return wrong
+
+
+def check_skill_read(skill_dir: Path, claims: dict[str, str], is_mcp: bool) -> dict:
+    """Check 5. The skill was read whole, proved by the number of its last line."""
+    if is_mcp:
+        return {"ok": True, "detail": "MCP client: the server's own instructions apply, not the skill"}
+    action = (f"read {skill_dir / SKILL_ENTRY} with your file-reading tool to its last line, "
+              f"then run check again with --read {SKILL_ENTRY}=<that line's number>")
+    if SKILL_ENTRY not in claims:
+        return {"ok": False, "detail": f"{SKILL_ENTRY} not read to its last line", "action": action}
+    wrong = find_wrong_read_claims(skill_dir=skill_dir, claims=claims)
+    if wrong:
+        return {"ok": False, "detail": "; ".join(wrong), "action": action}
+
+    return {"ok": True, "detail": f"read to the end: {', '.join(claims)}"}
+
+
 # --------------------------------------------------------------------------- first run
 
 
@@ -292,16 +346,19 @@ CHECK_LABELS = {
     "first_run": "2 first run",
     "remote_instructions": "3 remote instructions",
     "reorg": "4 reorg staleness",
+    "skill_read": "5 skill read",
 }
 
 
 def cmd_check(args) -> int:
     vault, skill_dir = Path(args.vault).resolve(), Path(__file__).resolve().parent.parent
+    claims = parse_read_claims(claims=args.read)
     checks = {
         "registration": check_registration(vault),
         "first_run": check_first_run(vault),
         "remote_instructions": check_remote_instructions(vault, skill_dir),
         "reorg": check_reorg(vault),
+        "skill_read": check_skill_read(skill_dir=skill_dir, claims=claims, is_mcp=args.mcp),
     }
     verdict = READY if all(result["ok"] for result in checks.values()) else BLOCKED
     token = write_receipt(vault, verdict, checks)
@@ -357,13 +414,31 @@ def cmd_verify(args) -> int:
     return EXIT_OK
 
 
+def cmd_verify_read(args) -> int:
+    """Prove each named skill file was read to its last line — the closeout's `skill read` evidence."""
+    skill_dir = Path(__file__).resolve().parent.parent
+    claims = parse_read_claims(claims=args.read)
+    wrong = find_wrong_read_claims(skill_dir=skill_dir, claims=claims)
+    for line in wrong:
+        print(line, file=sys.stderr)
+    if wrong:
+        return EXIT_BLOCKED
+    print(f"verified read to the end: {', '.join(claims)}")
+
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--vault", required=True, help="the vault root")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    check = sub.add_parser("check", help="run the four checks; exits 3 while any is incomplete")
+    check = sub.add_parser("check", help="run the five checks; exits 3 while any is incomplete")
     check.add_argument("--json", action="store_true")
+    check.add_argument("--read", action="append", default=[], metavar="FILE=LINES",
+                       help="a skill file read whole and its last line's number; SKILL.md is required")
+    check.add_argument("--mcp", action="store_true",
+                       help="the caller is the MCP server, whose clients do not load the skill")
     check.set_defaults(func=cmd_check)
 
     register = sub.add_parser("register", help="write this contributor's identity")
@@ -377,6 +452,11 @@ def build_parser() -> argparse.ArgumentParser:
     verify = sub.add_parser("verify", help="prove a READY receipt exists for this token")
     verify.add_argument("--token", required=True)
     verify.set_defaults(func=cmd_verify)
+
+    verify_read = sub.add_parser("verify-read", help="prove skill files were read to their last line")
+    verify_read.add_argument("--read", action="append", required=True, metavar="FILE=LINES")
+    verify_read.set_defaults(func=cmd_verify_read)
+
     return parser
 
 

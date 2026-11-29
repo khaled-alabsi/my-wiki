@@ -113,6 +113,11 @@ DEFAULT_RELATION = "relates-to"
 RELATION_TYPES = frozenset({
     DEFAULT_RELATION, "part-of", "requires", "regulates", "implements",
     "supersedes", "superseded-by", "contradicts", "example-of", "defined-in",
+    # Provenance, the reciprocal pair: a kept source is `source-of` the notes extracted from it,
+    # each of those notes is `derived-from` it. The forward half is the only relation in this
+    # vocabulary read from FRONTMATTER rather than a `## Related` line, because a kept source's
+    # body is never edited (references/kept-sources.md).
+    "source-of", "derived-from",
 })
 REL_TYPE_RE = re.compile(r"^[-*+]?\s*(?P<type>[a-z][a-z0-9-]{1,23})\s*::\s*")
 
@@ -121,6 +126,14 @@ REL_TYPE_RE = re.compile(r"^[-*+]?\s*(?P<type>[a-z][a-z0-9-]{1,23})\s*::\s*")
 # Everything else in the frontmatter is recorded by key only, as before.
 TEMPORAL_KEYS = ("valid_from", "valid_until")
 FRONT_MATTER_MAX_LINES = 200
+
+# A kept source is a verbatim copy of an inbox file, held in the vault beside the notes extracted
+# from it (references/kept-sources.md). It is NOT a note: it is counted apart, it is never a filing
+# destination, and a claim that exists only in one is not covered by the vault. `kept_source` names
+# the reserved inbox folder it came from; `derived_notes` lists the notes, and each becomes a
+# `source-of` edge.
+KEPT_SOURCE_KEY = "kept_source"
+DERIVED_NOTES_KEY = "derived_notes"
 
 # --- Tags -------------------------------------------------------------------------------------
 # A tag is a FULL PATH in the vault's tag tree, segments joined by `/` (Obsidian's nested form):
@@ -267,10 +280,12 @@ def parse_front_matter_full(lines):
         return [], {}, 0
     keys, values = [], {}
     current_key, raw_tag_text = "", ""
+    derived = []
     for i in range(1, min(len(lines), FRONT_MATTER_MAX_LINES)):
         stripped = lines[i].strip()
         if stripped in ("---", "..."):
             values["tags"], values["bad_tags"] = sort_tag_tokens(raw_tag_text)
+            values[DERIVED_NOTES_KEY] = derived
             return keys, values, i + 1
         if not stripped or stripped.startswith("#"):
             continue
@@ -279,6 +294,10 @@ def parse_front_matter_full(lines):
             # A block list (`- a`) or a wrapped flow list belongs to the key above it.
             if current_key == TAG_KEY:
                 raw_tag_text += "," + stripped.lstrip("-")
+            elif current_key == DERIVED_NOTES_KEY:
+                note = stripped.lstrip("-").strip().strip("'\"")
+                if note:
+                    derived.append(note)
         elif ":" in stripped:
             key, _, value = stripped.partition(":")
             current_key = key.strip()
@@ -287,6 +306,11 @@ def parse_front_matter_full(lines):
                 values[current_key] = value.strip().strip("'\"")[:32]
             elif current_key == TAG_KEY:
                 raw_tag_text = value
+            elif current_key == KEPT_SOURCE_KEY:
+                values[KEPT_SOURCE_KEY] = value.strip().strip("'\"")[:64]
+            elif current_key == DERIVED_NOTES_KEY:
+                inline = value.strip().strip("[]")
+                derived.extend(n.strip().strip("'\"") for n in inline.split(",") if n.strip())
     return keys, {}, 0
 
 
@@ -397,6 +421,8 @@ def describe(path, rel, known_types=None):
         "valid_until": "",
         "tags": [],
         "bad_tags": [],
+        "kept_source": "",
+        "derived_notes": [],
         "unknown_relation_types": [],
         "first_line": "",
         "acronyms": {},
@@ -412,6 +438,7 @@ def describe(path, rel, known_types=None):
         return record
 
     record["readable"] = True
+    links = []
     lines = text.splitlines()
     record["lines"] = len(lines)
     fm_keys, fm_values, body_start = parse_front_matter_full(lines)
@@ -420,10 +447,18 @@ def describe(path, rel, known_types=None):
     record["valid_until"] = fm_values.get("valid_until", "")
     record["tags"] = fm_values.get("tags", [])
     record["bad_tags"] = fm_values.get("bad_tags", [])
+    record["kept_source"] = fm_values.get(KEPT_SOURCE_KEY, "")
+    record["derived_notes"] = fm_values.get(DERIVED_NOTES_KEY, []) or []
+    # The forward provenance edges, from frontmatter rather than from a `## Related` line.
+    # A `derived_notes` entry is VAULT-RELATIVE, the way keep_source.py writes it - never relative
+    # to the kept source's own folder, which would point the edge inside the archive.
+    for note in record["derived_notes"]:
+        target = os.path.normpath(note).replace(os.sep, "/")
+        links.append({"target": target, "anchor": "", "kind": "related",
+                      "rel_type": "source-of", "text": os.path.basename(target)})
 
     in_fence = False
     acronyms, definitions = {}, {}
-    links = []
     unknown_types = []
     known_types = known_types or RELATION_TYPES
     # A see-also.md is nothing but cross-references, so every link in it is that kind. Elsewhere,
@@ -665,6 +700,10 @@ def main(argv=None):
         "root": root,
         "scanned_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "file_count": len(records),
+        # Kept sources are counted APART from the notes: they are verbatim archived inbox files,
+        # not knowledge the vault wrote. Mixing them in makes note totals and tag coverage lie.
+        "kept_sources": sorted(r["path"] for r in records if r.get("kept_source")),
+        "note_count": sum(1 for r in records if not r.get("kept_source")),
         "folders": folder_summary(records),
         "glossary_candidates": glossary_candidates(records),
         "tag_inventory": load_tag_inventory(root),
@@ -688,9 +727,13 @@ def main(argv=None):
         counts[status] = counts.get(status, 0) + 1
     summary = ", ".join("%s %s" % (v, k) for k, v in sorted(counts.items()))
     edges = sum(len(targets) for targets in graph.values())
+    kept = len(manifest["kept_sources"])
     print("%d files in %d folders (%s), %d glossary candidates, %d links -> %s"
           % (len(records), len(manifest["folders"]), summary,
              len(manifest["glossary_candidates"]), edges, out_path))
+    if kept:
+        print("%d note(s), %d kept source(s) counted apart (references/kept-sources.md)"
+              % (manifest["note_count"], kept))
 
     # Reported, never fatal. A typo in one note's relation type must not cost the whole scan -
     # but it must not pass silently either, or the edge is quietly filed as a generic relation.

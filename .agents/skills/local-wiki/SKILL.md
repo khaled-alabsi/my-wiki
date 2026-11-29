@@ -286,7 +286,9 @@ a from-scratch rebuild discards descriptions people have refined. That is a `wik
   (`references/modes/intake.md` → Pick the scope).
 - **Read at most 1000 lines of any inbox file, then file them before reading more.** An inbox with a
   file over 1000 lines runs the big-file protocol: that file alone, part by part, with no plan for
-  the rest of the inbox (`references/modes/intake.md` → Read at most 1000 lines of a file).
+  the rest of the inbox (`references/modes/intake.md` → Read at most 1000 lines of a file). Such a
+  file keeps its resume record with `scripts/progress.py`: after a compaction, `show` runs before
+  anything else, and `done` clears the record as the file's last step.
 - **The wiki holds what is true about the business, never how the work on it was organised.** From
   every source you take the facts: rules, steps, conditions, data fields, systems, roles and reasons.
   You never write the project's bookkeeping: Jira links, story and ticket numbers (`WTPN-7798`),

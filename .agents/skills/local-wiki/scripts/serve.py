@@ -580,6 +580,67 @@ def read_glossary(root: Path, index_name: str = "index.md") -> tuple[list[dict],
     return entries, "" if entries else f"{index_name} has no ## Business Glossary entries yet"
 
 
+def kept_sources_ledger(vault: Path) -> list[dict]:
+    """The vault's kept-source ledger. A ledger: read through here, never opened as prose.
+
+    A kept source is a verbatim copy of an inbox file (references/kept-sources.md). The page needs
+    three things from it - that a note IS one, what it came from, and which notes came out of it.
+    """
+    try:
+        data = json.loads((wiki_dir(vault) / "kept-sources.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    rows = data.get("kept") if isinstance(data, dict) else data
+    return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+
+
+def kept_source_payload(vault: Path, rel: str, pairs=()) -> dict:
+    """What the page shows about provenance: this note's archive, or the archive it came from.
+
+    The LEDGER is the authority, so every route answers the same whether or not it happened to
+    read the note's frontmatter. `pairs` is the fallback for a vault whose ledger is missing.
+    """
+    keys = {k: v for k, v in pairs}
+    rel = rel.replace(os.sep, "/")
+    row = next((r for r in kept_sources_ledger(vault) if r.get("path") == rel), None)
+    if row or keys.get("kept_source"):
+        row = row or {}
+        return {"role": "kept",
+                "kind": row.get("kept_source") or keys.get("kept_source", ""),
+                "source_file": row.get("source_file") or keys.get("source_file", ""),
+                "derived_notes": row.get("derived_notes") or [],
+                "resources": len(row.get("resources") or []),
+                "missing_resources": row.get("missing_resources") or []}
+    from_rows = [r for r in kept_sources_ledger(vault) if rel in (r.get("derived_notes") or [])]
+    if from_rows:
+        return {"role": "derived",
+                "sources": [{"path": r.get("path", ""), "kind": r.get("kept_source", "")}
+                            for r in from_rows]}
+    return {}
+
+
+def kept_source_refusal(vault: Path, target: Path, markdown: str) -> str:
+    """Refuse a UI write that would change a kept source's BODY. A tags-only edit is allowed.
+
+    A kept source is an archived artifact: its whole value is that it still says what the original
+    said. The lock protects the vault's notes from accident; this protects the archive from an
+    edit somebody meant to make.
+    """
+    try:
+        old = target.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return ""
+    old_pairs, old_body = split_front_matter(old)
+    if not any(k == "kept_source" for k, _v in old_pairs):
+        return ""
+    _new_pairs, new_body = split_front_matter(markdown)
+    if new_body == old_body:
+        return ""
+    return ("this is a kept source - a verbatim copy of "
+            + (dict(old_pairs).get("source_file") or "an inbox file")
+            + ". Its text is never edited; file the correction as a note instead")
+
+
 def superseded_by(payload: dict, titles: dict) -> dict | None:
     """The note that replaced this one, if the author declared it.
 
@@ -910,6 +971,7 @@ def read_note(vault: Path, conn, rel: str, as_of: str | None = None) -> dict:
     titles = {row["path"]: row["title"] for row in
               conn.execute("SELECT path, title FROM notes").fetchall()}
     payload["superseded_by"] = superseded_by(payload, titles)
+    payload["kept"] = kept_source_payload(vault, rel, payload.get("frontmatter") or [])
     payload["valid_now"] = graph.in_window(payload, as_of)
     return payload
 
@@ -1007,6 +1069,8 @@ class VaultCorpus:
                 titles = {r["path"]: r["title"] for r in
                           conn.execute("SELECT path, title FROM notes").fetchall()}
                 payload["superseded_by"] = superseded_by(payload, titles)
+                payload["kept"] = kept_source_payload(self.root, rel,
+                                                      payload.get("frontmatter") or [])
                 payload["valid_now"] = graph.in_window(payload, as_of)
             return payload
         finally:
@@ -1181,6 +1245,7 @@ class FolderCorpus:
         payload["backlinks"] = [r for r in relations if r["direction"] == "in"]
         titles = {r["path"]: self._title(r) for r in self.records()}
         payload["superseded_by"] = superseded_by(payload, titles)
+        payload["kept"] = kept_source_payload(self.root, rel, payload.get("frontmatter") or [])
         payload["valid_now"] = graph.in_window(payload, as_of)
         return payload
 
@@ -1649,6 +1714,10 @@ def make_handler(vault: Path, token: str, search: Search, reindexer: Reindexer,
             if not isinstance(markdown, str):
                 self._json({"error": "markdown must be a string"}, 400)
                 return
+            refusal = kept_source_refusal(vault, target, markdown)
+            if refusal:
+                self._json({"error": refusal}, 403)
+                return
             # A tag edit rides on this same write: the page sends the note's tags beside its
             # text and the ONE frontmatter writer puts them in. Refused before the backup, so a
             # malformed tag leaves neither a changed note nor a trash entry behind it.
@@ -1810,6 +1879,21 @@ def make_handler(vault: Path, token: str, search: Search, reindexer: Reindexer,
                         found["reason"] = f"no note carries `{tag}` or anything under it"
                 found["tag"] = tag
                 found["tag_hidden"] = tag_hidden
+                # Kept sources are archived inbox files, not the vault's own notes
+                # (references/kept-sources.md). A reader looking for what the vault SAYS wants them
+                # out of the way; a reader looking for the original wants only them. Applied to the
+                # hits, like the tag and the date, and the count removed is always reported.
+                want_kept = (params.get("kept") or "").strip().lower()
+                kept_hidden = 0
+                if want_kept in ("exclude", "only"):
+                    archive = {r.get("path") for r in kept_sources_ledger(vault)}
+                    keep_hit = ((lambda h: h.get("path") not in archive) if want_kept == "exclude"
+                                else (lambda h: h.get("path") in archive))
+                    shown = [h for h in found.get("hits", []) if keep_hit(h)]
+                    kept_hidden = len(found.get("hits", [])) - len(shown)
+                    found["hits"] = shown
+                found["kept"] = want_kept
+                found["kept_hidden"] = kept_hidden
                 # Time is applied to the HITS, not inside a backend: `.rag` cannot filter by date,
                 # and a result set that is silently shorter is the failure "search says why"
                 # exists to prevent. A concept hit has a term where a path goes and is never dated.
@@ -2134,6 +2218,11 @@ PAGE_HTML = r"""<!doctype html>
   <div class="row">
     <input id="fpath" list="paths" placeholder="path filter, e.g. reg/*" autocomplete="off">
     <input id="fext" list="exts" placeholder=".md" autocomplete="off">
+    <select id="fkept" title="kept sources are verbatim copies of inbox files, not notes">
+      <option value="">notes + kept sources</option>
+      <option value="exclude">notes only</option>
+      <option value="only">kept sources only</option>
+    </select>
   </div>
   <div class="row">
     <input id="ftag" list="tagnames" placeholder="tag filter, e.g. banking/mifid" autocomplete="off"
@@ -2806,6 +2895,21 @@ async function render(note) {
     banners += `<div class="banner stale">Superseded by ` +
       `<a href="#" data-p="${esc(note.superseded_by.path)}">` +
       `${esc(note.superseded_by.title || note.superseded_by.path)}</a>.</div>`;
+  // A kept source is an archive, not a note the vault wrote: say so before a word of it is read,
+  // and show the notes its knowledge actually lives in.
+  const kept = note.kept || {};
+  if (kept.role === "kept") {
+    const notes = (kept.derived_notes || []).map(p =>
+      `<a href="#" data-p="${esc(p)}">${esc(p)}</a>`).join(", ");
+    banners += `<div class="banner">Kept source — a verbatim copy of ` +
+      `<code>${esc(kept.source_file || "an inbox file")}</code>, not edited here.` +
+      (kept.resources ? ` ${kept.resources} resource(s).` : "") +
+      (notes ? ` Filed into: ${notes}.` : ` Nothing was filed from it yet.`) + `</div>`;
+  } else if (kept.role === "derived") {
+    const sources = (kept.sources || []).map(s =>
+      `<a href="#" data-p="${esc(s.path)}">${esc(s.path)}</a>`).join(", ");
+    banners += `<div class="banner">Extracted from ${sources}.</div>`;
+  }
   if (AS_OF && note.valid_now === false)
     banners += `<div class="banner">This note was not valid on ${esc(AS_OF)}` +
       (note.valid_from ? ` \u2014 it starts ${esc(note.valid_from)}` : "") +
@@ -3012,6 +3116,7 @@ $("#q").oninput = () => {
   searchTimer = setTimeout(runSearch, 220);
 };
 $("#fpath").onchange = $("#fext").onchange = $("#ftag").onchange = runSearch;
+$("#fkept").onchange = runSearch;
 
 let SEARCH_SEQ = 0;
 // How many hits this query has asked for so far. Grows only when the reader asks for more, and
@@ -3029,7 +3134,8 @@ async function runSearch() {
   // did not match the box. The answer is only written if it is still the latest question asked.
   const seq = ++SEARCH_SEQ;
   const found = await api("/api/search",
-    { q, k: SEARCH_K, path: $("#fpath").value.trim(), ext: $("#fext").value.trim(), tag });
+    { q, k: SEARCH_K, path: $("#fpath").value.trim(), ext: $("#fext").value.trim(), tag,
+      kept: $("#fkept").value });
   if (seq !== SEARCH_SEQ) return;
   // Always name the backend. A literal match that reads like a semantic one is the failure this
   // line exists to prevent.

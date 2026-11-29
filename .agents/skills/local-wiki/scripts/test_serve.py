@@ -1562,6 +1562,7 @@ def main() -> int:
     test_folder_writes(folder, cache)
     test_tags_vault()
     test_tags_in_a_plain_folder()
+    test_kept_sources()
     test_tags_render_in_a_browser()
 
     print()
@@ -2024,6 +2025,66 @@ def test_tags_in_a_plain_folder() -> None:
               f"{status} {body[:160]}")
         check("143 and still creates no .wiki in somebody's folder", not (root / ".wiki").exists(),
               "a tag edit turned a plain folder into half a vault")
+    finally:
+        stop(server)
+
+
+def test_kept_sources() -> None:
+    """A kept source is an archive: the page says so, and refuses to let anyone reword it."""
+    root = build_vault({
+        "banking/identity.md": "# Identity\n\nThe model has four tiers.\n",
+        "articles/id-model/id-model.md":
+            "---\nkept_source: articles\nsource_file: .input/articles/id-model.md\n"
+            "derived_notes:\n  - banking/identity.md\n---\n"
+            "# The identity model\n\nA   line   with   odd   spacing.\n",
+    })
+    (root / ".wiki" / "kept-sources.json").write_text(json.dumps({"kept": [{
+        "path": "articles/id-model/id-model.md", "kept_source": "articles",
+        "source_file": ".input/articles/id-model.md",
+        "derived_notes": ["banking/identity.md"], "resources": ["id-model/images/a.png"],
+        "missing_resources": [], "markdown": True,
+    }]}), encoding="utf-8")
+    port = PORT + 11
+    server = start(root, port)
+    try:
+        status, payload = get_json("/api/node?path=articles/id-model/id-model.md", port=port)
+        kept = payload.get("kept") or {}
+        check("150 a kept source says it is one", status == 200 and kept.get("role") == "kept",
+              str(kept)[:200])
+        check("150 it names its inbox source and its derived notes",
+              kept.get("source_file") == ".input/articles/id-model.md"
+              and kept.get("derived_notes") == ["banking/identity.md"], str(kept)[:200])
+
+        _status, note = get_json("/api/node?path=banking/identity.md", port=port)
+        check("150 the derived note points back at the archive",
+              (note.get("kept") or {}).get("role") == "derived"
+              and (note["kept"]["sources"][0]["path"] == "articles/id-model/id-model.md"),
+              str(note.get("kept"))[:200])
+
+        _status, html = request("/", port=port)
+        token = token_from_page(html)
+        original = (root / "articles/id-model/id-model.md").read_text(encoding="utf-8")
+        status, body = put("articles/id-model/id-model.md",
+                           original.replace("A   line   with   odd   spacing.",
+                                            "A line with normal spacing."), token, port=port)
+        check("150 rewording a kept source is refused", status == 403 and "kept source" in body,
+              f"{status} {body[:160]}")
+        check("150 and the archive is untouched",
+              (root / "articles/id-model/id-model.md").read_text(encoding="utf-8") == original,
+              "the body changed anyway")
+        status, body = put("articles/id-model/id-model.md", original, token, port=port,
+                           tags=["banking/identity"])
+        check("150 but its tags can still be set", status == 200, f"{status} {body[:160]}")
+
+        _status, found = get_json("/api/search?q=identity&kept=exclude", port=port)
+        paths = [h.get("path") for h in found.get("hits", [])]
+        check("150 a search can leave kept sources out",
+              "articles/id-model/id-model.md" not in paths, str(paths))
+        _status, only = get_json("/api/search?q=identity&kept=only", port=port)
+        only_paths = [h.get("path") for h in only.get("hits", [])]
+        check("150 or show only them",
+              only_paths == [] or only_paths == ["articles/id-model/id-model.md"], str(only_paths))
+        check("150 and says how many it removed", "kept_hidden" in found, str(found.keys()))
     finally:
         stop(server)
 
