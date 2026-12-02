@@ -108,7 +108,9 @@ A new note gets the structure its shape implies, built to the vault's detected c
 - **Naming an inbox file as the note's source.** No `Source:` line, no `sources:` field and no link
   that points into `.input/` or `.wiki/.trash/`. Those files are temporary and leave the inbox once
   filed, so the line points at nothing. The one source a note names is a kept article, through its
-  `derived-from ::` line (`references/kept-sources.md`).
+  `derived-from ::` line (`references/kept-sources.md`). A followed code analysis is named only by
+  its repository and module, in the `code-sources` frontmatter that `follow_source.py done` writes,
+  never by its path and never in the note's text (`references/modes/follow.md`).
 - **Pasting the source's structure unchanged** when it fights the destination. A web page's H1/H2/H3
   ladder is the page's structure, not the note's.
 - **Inventing sections the material doesn't fill**, to make the note look complete.

@@ -258,6 +258,26 @@ def test_verify_read_checks_a_mode_file() -> None:
         check("16 a wrong count is refused", bad.returncode == EXIT_BLOCKED, bad.stdout)
 
 
+def test_deleted_inbox_folder_comes_back_and_a_kept_one_is_untouched() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        vault = make_vault(Path(tmp), memory=REGISTERED)
+        articles = vault / ".input" / "articles"
+        articles.mkdir(parents=True)
+        (articles / "draft.md").write_text("mine\n")
+        proc = run(vault, "check", *READ_SKILL)
+        check("17 a deleted code-analysis folder is recreated",
+              (vault / ".input" / "code-analysis" / ".gitkeep").is_file(), proc.stdout)
+        check("17 a deleted confluence folder is recreated",
+              (vault / ".input" / "confluence").is_dir(), proc.stdout)
+        check("17 the check names what came back", "recreated" in proc.stdout, proc.stdout)
+        check("17 an existing folder keeps its files and gets no .gitkeep",
+              (articles / "draft.md").read_text() == "mine\n" and not (articles / ".gitkeep").exists(),
+              str(sorted(p.name for p in articles.iterdir())))
+        again = run(vault, "check", *READ_SKILL)
+        check("17 a second check finds them all there", "6 inbox folders" in again.stdout
+              and "all there" in again.stdout, again.stdout)
+
+
 def main() -> int:
     print("startup.py")
     for fn in (test_unregistered_blocks, test_uninstalled_rag_blocks, test_absent_rag_is_ready,
@@ -267,7 +287,8 @@ def main() -> int:
                test_stale_flag_is_caught, test_user_id_is_repaired_from_email,
                test_verify_rejects_an_invented_token, test_verify_rejects_a_blocked_receipt,
                test_unread_skill_blocks, test_wrong_line_number_blocks_without_the_answer,
-               test_mcp_caller_skips_the_skill_read, test_verify_read_checks_a_mode_file):
+               test_mcp_caller_skips_the_skill_read, test_verify_read_checks_a_mode_file,
+               test_deleted_inbox_folder_comes_back_and_a_kept_one_is_untouched):
         try:
             fn()
         except Exception as exc:  # a crash is a failure, not an abort

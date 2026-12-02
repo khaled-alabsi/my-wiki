@@ -4,7 +4,8 @@
 Stdlib only. Five subcommands:
 
     startup.py --vault <v> check --read SKILL.md=<n> [--json] [--mcp]
-                                              the five checks, read-only; prints a verdict
+                                              the six checks; prints a verdict. Only check 6 writes:
+                                              it recreates a special inbox folder that was deleted
     startup.py --vault <v> register --username X --email Y
     startup.py --vault <v> first-run          install, test, and ONLY then stamp first_run
     startup.py --vault <v> verify --token T   prove `check` returned READY this session
@@ -54,6 +55,8 @@ CONFIG_NAME = "wiki-config.json"
 ADMIN_ENTRY_MARKER = "<!-- Admins: add entries below"
 REQUIRED_FIELDS = ("username", "email", "user_id", "first_run")
 SKILL_ENTRY = "SKILL.md"
+INBOX_NAME = ".input"
+DEFAULT_INBOX_FOLDERS = ("articles", "code-analysis", "confluence")
 
 READY = "READY"
 BLOCKED = "BLOCKED"
@@ -216,6 +219,36 @@ def check_reorg(vault: Path) -> dict:
     return {"ok": True, "overdue": False, "detail": "not overdue"}
 
 
+def _list_inbox_folder_names(vault: Path) -> list[str]:
+    """The inbox folders whose files are processed differently: the defaults, the config's, the kept sources'."""
+    config_path = vault / ".wiki" / CONFIG_NAME
+    config = json.loads(config_path.read_text(encoding="utf-8")) if config_path.is_file() else {}
+    folder_name_set = set(DEFAULT_INBOX_FOLDERS)
+    folder_name_set.update(config.get("inbox_folders") or [])
+    folder_name_set.update((config.get("kept_sources") or {}).keys())
+
+    return sorted(folder_name_set)
+
+
+def check_inbox_folders(vault: Path) -> dict:
+    """Check 6. Recreate each special inbox folder that was deleted; a folder that exists is never touched.
+
+    Never blocking: a missing folder is repaired here, and the detail names what came back.
+    """
+    restored_list = []
+    for folder_name in _list_inbox_folder_names(vault):
+        folder = vault / INBOX_NAME / folder_name
+        if folder.exists():
+            continue
+        folder.mkdir(parents=True)
+        (folder / ".gitkeep").touch()
+        restored_list.append(f"{INBOX_NAME}/{folder_name}/")
+    if restored_list:
+        return {"ok": True, "detail": f"recreated {', '.join(restored_list)}"}
+
+    return {"ok": True, "detail": "all there"}
+
+
 def count_lines(path: Path) -> int:
     return len(path.read_text(encoding="utf-8").splitlines())
 
@@ -347,6 +380,7 @@ CHECK_LABELS = {
     "remote_instructions": "3 remote instructions",
     "reorg": "4 reorg staleness",
     "skill_read": "5 skill read",
+    "inbox_folders": "6 inbox folders",
 }
 
 
@@ -359,6 +393,7 @@ def cmd_check(args) -> int:
         "remote_instructions": check_remote_instructions(vault, skill_dir),
         "reorg": check_reorg(vault),
         "skill_read": check_skill_read(skill_dir=skill_dir, claims=claims, is_mcp=args.mcp),
+        "inbox_folders": check_inbox_folders(vault),
     }
     verdict = READY if all(result["ok"] for result in checks.values()) else BLOCKED
     token = write_receipt(vault, verdict, checks)

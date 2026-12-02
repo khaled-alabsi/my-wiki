@@ -66,6 +66,7 @@ for you below.
 | `where` | Say where incoming material would go, and write nothing |
 | `intake` | Drain `.input/` (or a named folder) into the vault. No argument: one file at a time until the inbox is empty, never stopping or asking; `scope=all`: the whole inbox as one batch; `only=<path>` or "process this only": that path, then stop; `keep-inbox` or "don't trash": filed files stay in the inbox |
 | `integrate` | Make a file or folder you copied straight into this vault part of the wiki, where it sits: it keeps its place and its text and gains tags, links, `## Related`, answers and the vault's terms; the notes it relates to gain its new facts and links back; the index and glossary gain its lines (`references/modes/integrate.md`) |
+| `follow` | File code analysis that stays in its repositories, as `.input/code-analysis/` is filed but never copied: `follow add <repository> --path <folder>` once, then one file at a time across every repository and module, and after the first run only the sections that changed; `.wiki/follow-progress.md` shows where the work stands (`references/modes/follow.md`) |
 | `refresh` | Re-describe what changed, re-index, re-scan the graph |
 | `audit` | Report duplicates, orphans, broken links, index drift, split candidates |
 | `refactor` | Restructure on your instruction — move, rename, merge, split — then repair every link, the index, the graph and the search index |
@@ -93,8 +94,8 @@ for you below.
 | "move X to Y", "merge these", "split this note", "reorganize this folder", "this is a mess" | `refactor` |
 | "open my wiki", "let me read/browse/edit my notes", "show me the graph" | `ui` |
 
-`help`, `learn`, `tag`, `reshape`, `reset`, `enhance` and `nonstop` are never inferred — you ask for them by
-name. `tag` writes a line into many notes in one run (filing one note tags it anyway, inside
+`help`, `learn`, `tag`, `follow`, `reshape`, `reset`, `enhance` and `nonstop` are never inferred — you ask for them by
+name. `follow` reads a folder outside the vault, which no other mode does. `tag` writes a line into many notes in one run (filing one note tags it anyway, inside
 `update`), `learn` changes how future runs decide, `enhance` changes this skill, **`reshape` changes what the
 vault is about**, and **`reset` empties it**; none of those should start because a prompt mentioned
 another subject or a mistake.
@@ -269,7 +270,9 @@ a from-scratch rebuild discards descriptions people have refined. That is a `wik
 - **This vault is the whole world.** `vault-profile.md` names one path; never read, list or search
   outside it. No scanning the home directory, no looking for other vaults, no `find` over unrelated
   folders. The only paths outside it that are ever touched are this skill's own files. If the vault
-  seems to be in the wrong place, say so — do not go looking for a better one.
+  seems to be in the wrong place, say so — do not go looking for a better one. **The one exception
+  is `follow`**: it reads the analysis folders you registered with `follow add`, and only through
+  `scripts/follow_source.py`.
   **This holds inside every bash command too**, including one that is mostly doing something
   legitimate: `ls ~ && date` is a boundary violation with a date attached. Check the paths in a
   command before running it, not the intention behind it.
@@ -332,7 +335,11 @@ a from-scratch rebuild discards descriptions people have refined. That is a `wik
   log, the feedback file, every `.wiki/` log. `>` empties the file first, and every earlier line is lost.
 - **A note never names an inbox file as its source.** No `Source:` line, no `sources:` field, no link
   into `.input/` or `.wiki/.trash/`: inbox files are temporary. Only a kept article is named, through
-  `derived-from ::` (`references/note-shaping.md` → What never happens).
+  `derived-from ::` (`references/note-shaping.md` → What never happens). A followed analysis is named
+  by its repository and module only, in the `code-sources` frontmatter `follow_source.py done` writes.
+- **The special inbox folders come back when deleted.** `.input/articles/`, `.input/code-analysis/`
+  and `.input/confluence/` are processed differently from the rest of the inbox, so `startup.py
+  check` recreates any of them that is missing, and never touches one that is there.
 - **A filed file leaves `.input/` at once.** As soon as a file is filed, it is moved to
   `.wiki/.trash/.input/`, without asking. Nothing else in `.input/` is edited, renamed, moved or
   deleted (`references/modes/intake.md`). With `keep-inbox` ("don't trash", "don't clean the
@@ -369,7 +376,8 @@ a from-scratch rebuild discards descriptions people have refined. That is a `wik
 3. **Load the mode file** and follow it — remember the prefix above, e.g.
    `.agents/skills/local-wiki/references/modes/update.md`:
    `references/modes/update.md` (`update` and `where`), `references/modes/ask.md`,
-   `references/modes/intake.md`, `references/modes/integrate.md`, `references/modes/refresh.md`,
+   `references/modes/intake.md`, `references/modes/integrate.md`, `references/modes/follow.md`,
+   `references/modes/refresh.md`,
   `references/modes/audit.md`,
    `references/modes/refactor.md`, `references/modes/learn.md`, `references/modes/tag.md`,
    `references/modes/reshape.md`, `references/modes/reset.md`, `references/modes/enhance.md`.
@@ -490,6 +498,14 @@ python3 .agents/skills/local-wiki/scripts/keep_source.py --vault /Users/Khaled.A
 python3 .agents/skills/local-wiki/scripts/keep_source.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki derived <note>
 python3 .agents/skills/local-wiki/scripts/keep_source.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki check
 
+# followed code analysis — the only reader of folders outside the vault; see references/modes/follow.md
+python3 .agents/skills/local-wiki/scripts/follow_source.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki add <repository> --path <analysis folder>
+python3 .agents/skills/local-wiki/scripts/follow_source.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki next [<repository>]
+python3 .agents/skills/local-wiki/scripts/follow_source.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki old <repository> <file> --section "<key>"
+python3 .agents/skills/local-wiki/scripts/follow_source.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki done <repository> <file> --derived <note>
+python3 .agents/skills/local-wiki/scripts/follow_source.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki skip <repository> <file> --reason "<why>"
+python3 .agents/skills/local-wiki/scripts/follow_source.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki status
+
 # tags — the one writer of a note's tags and of the tag tree; never edit .wiki/tags.md by hand
 python3 .agents/skills/local-wiki/scripts/tags.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki add <node> --meaning "<what it covers>"
 python3 .agents/skills/local-wiki/scripts/tags.py --vault /Users/Khaled.Alabsi/Library/Mobile Documents/iCloud~md~obsidian/Documents/my-wiki set <file> --add <tag> [--remove <tag>]
@@ -581,6 +597,9 @@ skill rather than inherited:
   for a later answer.
 - **`.input/`** — the drop folder for bulk material. Each file moves to `.wiki/.trash/.input/` as
   soon as it is filed.
+- **`follow`** — code analysis that stays in its repositories is filed where it is: one file at a
+  time across every repository and module, and on later runs only the sections that changed.
+  `.wiki/follow-progress.md` shows how many files of each module are done.
 - **The memory file** — `.wiki/memory_local.md` is yours alone, git-ignored, and holds how you like
   to work with this vault. It grows as the skill notices preferences.
 - **What the agent learns** — every placement that could have gone another way is recorded in
